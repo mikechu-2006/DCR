@@ -1,0 +1,36 @@
+{
+ "B": {
+  "beta_val": 0.7924312957326259,
+  "beta_test": 0.7631563748201964,
+  "val_record_own": 0.560846195251134,
+  "val_record_oracle": 0.56096631303859,
+  "test_record_valbeta": 0.541518095023285,
+  "test_record_testbeta": 0.5413782236233983,
+  "test_acc_valbeta": 0.7290056943893433,
+  "test_acc_oracle": 0.7290056943893433,
+  "test_record_sharedbeta": 0.5415180899971196,
+  "val_record_sharedbeta": 0.5608461952513384
+ },
+ "pool_mlp": {
+  "beta_val": 0.7924307654546059,
+  "beta_test": 0.76315586720985,
+  "val_record_own": 0.5608462119997822,
+  "val_record_oracle": 0.5609663297633904,
+  "test_record_valbeta": 0.5415181213365314,
+  "test_record_testbeta": 0.5413782499734716,
+  "test_acc_valbeta": 0.7290056943893433,
+  "test_acc_oracle": 0.7290056943893433
+ },
+ "mlp_pool": {
+  "beta_val": 0.8365123299610068,
+  "beta_test": 0.7483435390089734,
+  "val_record_own": 0.555229121528179,
+  "val_record_oracle": 0.556238117246558,
+  "test_record_valbeta": 0.5422307660535223,
+  "test_record_testbeta": 0.5409662017169928,
+  "test_acc_valbeta": 0.730624794960022,
+  "test_acc_oracle": 0.730624794960022,
+  "test_record_sharedbeta": 0.541290273495867,
+  "val_record_sharedbeta": 0.5554758649028564
+ }
+}

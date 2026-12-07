@@ -1,0 +1,205 @@
+{
+  "date": "2026-12-06",
+  "experiment": "s512l_attention_radius paired pretraining pilot (seed 0)",
+  "plan_doc": "docs/plans/2026-12-05_s512l_attention_radius.md",
+  "results_doc": "docs/s512l_attention_radius_results.md",
+  "old_checkpoint": {
+    "path": "results/d2v_e1_e3/h4c/a20d/fixed180_a995/pretrain_compare/s512l/s0/checkpoints/best.pt",
+    "step": 9307,
+    "sha256": "b3d196db9457f55bb105b13a4cfa93767ecea427595a9d6a82db493edc96e6a0"
+  },
+  "init": {
+    "path": "results/s512l_attention_radius_20261205/init.pt",
+    "seed": 0,
+    "state_sha256": "7b4d801977f0b45332e6374b6ed3dfc0966e3a6160db284148e9d7ee36d21142"
+  },
+  "data": {
+    "manifest": "data/processed/full_chart_segments.parquet",
+    "manifest_sha256": "f1db4eb09d9c4d359b77fddbf376baf5bd711ed5004972d99dc3b48ded6b8602",
+    "split_table": "data/processed/step1_h4c_fixed180_a995_split.parquet",
+    "split_sha256": "8b5f7816b930b4ca976c8552f62ae463544a84a9de4c2543a17517d50d18a710",
+    "pretrain_fit": {
+      "segments": 12409,
+      "charts": 12300,
+      "tokens_per_epoch": 90053214
+    },
+    "pretrain_val": {
+      "segments": 672,
+      "charts": 664,
+      "tokens": 5032908
+    }
+  },
+  "model": {
+    "arm": "s512l",
+    "dim": 512,
+    "layers": 8,
+    "heads": 8,
+    "ff_mult": 4,
+    "local_layers": 4,
+    "window": 128,
+    "upper_window": {
+      "l128": 128,
+      "l512": 512
+    },
+    "global_tokens": 32,
+    "global_feedback": false
+  },
+  "pretrain": {
+    "l128": {
+      "epochs": 8,
+      "steps": 24820,
+      "tokens_seen": 720425712,
+      "elapsed_s": 9147.6,
+      "best_epoch_count": 6,
+      "stop_epoch_count": 8,
+      "final_val": 0.020054
+    },
+    "l512": {
+      "epochs": 10,
+      "steps": 31025,
+      "tokens_seen": 900532140,
+      "elapsed_s": 11550.9,
+      "best_epoch_count": 9,
+      "stop_epoch_count": 10,
+      "final_val": 0.013423
+    },
+    "schedule_epochs": 10,
+    "total_steps": 31030,
+    "warmup": 1551,
+    "batch_size": 2,
+    "grad_accum": 2,
+    "num_workers": 8,
+    "lr": 0.0001,
+    "weight_decay": 0.01,
+    "mask_prob": 0.065,
+    "mask_length": 10,
+    "top_k": 6,
+    "ema_start": 0.999,
+    "ema_end": 0.9999,
+    "dropout": 0.1
+  },
+  "shared_epoch_comparison": {
+    "E": 8,
+    "definition": "E = min(10, max(stop_epoch_count), min(last_epoch_count))",
+    "selection_note": "l128 early-stopped at 8 epochs; l512 ran to the 10-epoch cap; comparison at the common trained epoch E=8"
+  },
+  "extraction": {
+    "epochs": [
+      "ep05",
+      "ep08"
+    ],
+    "skipped_placeholder": [
+      "ep01",
+      "ep02",
+      "ep03",
+      "ep04",
+      "ep06",
+      "ep07"
+    ],
+    "per_extraction_elapsed_s": [
+      581.5,
+      582.8
+    ],
+    "mask_swap_old_l512_elapsed_s": 581
+  },
+  "checks": {
+    "passed": true,
+    "legacy_layer_maxabs": 0,
+    "short_segment_maxabs": 0,
+    "perturb_l128_layers_max": 0,
+    "perturb_l512_layers_max": 0.00013548,
+    "subset_z_cos_min": 0.9999795
+  },
+  "round1_gate": {
+    "A": 0.5699965,
+    "B_seeds": [
+      0.55038,
+      0.5560682,
+      0.5464102
+    ],
+    "B_ensemble": 0.5467463,
+    "tolerance": 0.0001
+  },
+  "main_result": {
+    "metric": "test record NLL (B 3-seed ensemble, beta frozen from val)",
+    "l128": 0.54788844,
+    "l512": 0.54045278,
+    "delta": -0.00743566,
+    "ci95": [
+      -0.0085715,
+      -0.00627279
+    ],
+    "reps": 2000,
+    "n_pairs": 838959,
+    "n_clusters": 5536
+  },
+  "other_readouts": {
+    "A_delta": -0.00022318,
+    "A_ci95": [
+      -0.00147892,
+      0.00093052
+    ],
+    "BD3z_delta": -0.0070755,
+    "BD3z_ci95": [
+      -0.00834189,
+      -0.00583663
+    ]
+  },
+  "subgroups": {
+    "both_le500_one_300_500": {
+      "n_pairs": 201272,
+      "n_players": 2943,
+      "B_delta": -0.00585372,
+      "B_ci95": [
+        -0.00749949,
+        -0.00409296
+      ]
+    },
+    "both_le500": {
+      "n_pairs": 814960,
+      "n_players": 4299,
+      "B_delta": -0.007651,
+      "B_ci95": [
+        -0.008807,
+        -0.006424
+      ]
+    }
+  },
+  "mask_swap_diagnostic": {
+    "val": {
+      "l128": 0.566774,
+      "l512": 0.569206,
+      "delta": 0.0024316,
+      "ci95": [
+        0.0015849,
+        0.0032948
+      ]
+    },
+    "test": {
+      "l128": 0.546746,
+      "l512": 0.549433,
+      "delta": 0.0026866,
+      "ci95": [
+        0.002195,
+        0.0031964
+      ]
+    }
+  },
+  "deviations": [
+    "GPU queue skew: l512 started 2026-12-06 02:22, l128 03:55; a status.json sync shim removed 45-min lockstep waits so each arm early-stopped on its own SSL val. The shared epoch E was still computed from both real summaries.",
+    "Budget asymmetry: l128 early-stopped at 8 epochs, l512 ran to the 10-epoch cap; main comparison at common trained epoch E=8.",
+    "Extraction pruned to ep05+ep08 via placeholder manifests to save GPU time.",
+    "CPU matrix job was submitted with -n 64 across 4 nodes, causing thread oversubscription: 2 units took 11900 s and the 4h limit truncated the curve stage; mask-swap + eval were completed on the HPC login node and locally.",
+    "HPC account hit AssocGrpSubmitJobsLimit after the run; paired seeds 1/2 are not yet queued."
+  ],
+  "hpc": {
+    "host": "hpc2login.hpc.hkust-gz.edu.cn",
+    "account": "aiaa3111_l01_008",
+    "gpu_jobs": [
+      "14369291 (l512)",
+      "14370433 (l128)"
+    ],
+    "cpu_job": "14373692 (matrix)",
+    "output_root": "results/s512l_attention_radius_20261205"
+  }
+}

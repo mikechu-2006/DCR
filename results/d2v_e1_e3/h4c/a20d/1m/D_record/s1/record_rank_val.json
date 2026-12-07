@@ -1,0 +1,25 @@
+{
+  "accounts": 6335,
+  "records": 53228,
+  "pairs": 408315,
+  "pair_nll": {
+    "baseline": 0.5902312366614832,
+    "candidate": 0.5882179590623493
+  },
+  "record_nll": {
+    "baseline": 0.59159317911427,
+    "candidate": 0.5905853145119865
+  },
+  "record_delta_candidate_minus_baseline": -0.0010078646022843028,
+  "record_delta_account_bootstrap_ci95": [
+    -0.002060992578865745,
+    1.4814528612444879e-05
+  ],
+  "split_table": "data/processed/step1_h4c_s1.parquet",
+  "split": "val",
+  "baseline": "results/d2v_e1_e3/h4c/a20d/1m/D/s1/d_val.parquet",
+  "candidate": "results/d2v_e1_e3/h4c/a20d/1m/D_record/s1/d_val.parquet",
+  "out": "results/d2v_e1_e3/h4c/a20d/1m/D_record/s1/record_rank_val.json",
+  "bootstrap": 2000,
+  "seed": 0
+}

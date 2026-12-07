@@ -1,0 +1,9 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[lp] train: charts=12952 windows=127441 pairs=9146481
+[lp] val: charts=1449 windows=14318 pairs=96097
+[lp] test: charts=1357 windows=15668 pairs=838959
+[lp] p=1 fit done |w|=2.646
+[lp] init 0 best_train=0.579531
+[lp] init 1 best_train=0.701752
+[lp] init 2 best_train=0.718450
+[lp] WROTE results/unified/fixed180_a995_s1/p_lp_p8/p8

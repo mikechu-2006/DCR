@@ -1,0 +1,11 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[d-ext5] charts val=1449 test=1357 rows val=39350 test=102782
+[d-ext5] pairs val=96097 test=838959
+[d-ext5] D           record=0.596471 pair=0.595785 macro=0.600240 beta=1.1518 fit_nll=nan
+[d-ext5] ext2        record=0.571458 pair=0.570874 macro=0.578104 beta=1.0153 fit_nll=0.588266454582926
+[d-ext5] ext4        record=0.570135 pair=0.569513 macro=0.576782 beta=1.0177 fit_nll=0.5861700632687904
+[d-ext5] ext5        record=0.563103 pair=0.561439 macro=0.571707 beta=1.0363 fit_nll=0.5821392363942903
+[d-ext5] ext_len_od  record=0.572498 pair=0.572043 macro=0.578784 beta=1.0162 fit_nll=0.5872572780083558
+[d-ext5] len_od_only record=0.599326 pair=0.599417 macro=0.602120 beta=1.0200 fit_nll=0.603981226581763
+[d-ext5] D_ext5 - D record delta=-0.033367 CI=[-0.04540671796150342, -0.01774203403734477]
+WROTE results/unified/fixed180_a995_s1/thr_l2/eval_d005

@@ -1,0 +1,64 @@
+{
+ "args": {
+  "core_cache": "data/processed/h4c_a20d_core_states",
+  "split_table": "data/processed/step1_h4c_s1.parquet",
+  "splits": "train,val,test",
+  "arms": "t0",
+  "fit_pairs": 2000000,
+  "lam": 0.001,
+  "delta": 0.035,
+  "kappa": 3.0,
+  "tau": 10.0,
+  "f_rest": 0.0,
+  "max_outer": 6,
+  "polish_steps": 20,
+  "huber_delta": 1.0,
+  "seed": 4,
+  "limit_charts": 0,
+  "limit_eval_charts": 0,
+  "limit_pairs": 0,
+  "out_dir": "results/continuous_loss/ms/t0_s4"
+ },
+ "init_obj": 0.580077632270857,
+ "init_w_norm": 2.210791287654797,
+ "arms": {
+  "t0": {
+   "cfg": {
+    "agg": "mean",
+    "loss": "gauss",
+    "s": "none",
+    "target": "logloss"
+   },
+   "w_norm": 3.103531815367431,
+   "hist": [
+    {
+     "outer": 0,
+     "loss": 0.6603691455345345,
+     "changed": 0,
+     "arm": "t0"
+    },
+    {
+     "polish": 0.6603688169784068,
+     "nit": 20,
+     "arm": "t0"
+    }
+   ],
+   "beta_train": 1.087193476797681,
+   "sy": 1.1591500043869019,
+   "hd_eff": 1.0,
+   "beta": 1.9440945742649625,
+   "val_nll": 0.5910139649567401,
+   "test_nll": 0.5690525485999081,
+   "diag_train": {
+    "active_mass_frac": 1.0,
+    "top_quantile_hit_frac": NaN,
+    "s_mean": 0.0,
+    "s_pos_frac": 0.0,
+    "s_sat_frac": 0.0,
+    "d_mean": -1.5566485925579252,
+    "r_mean": -1.5566485925579252
+   }
+  }
+ },
+ "elapsed_sec": 2397.1
+}

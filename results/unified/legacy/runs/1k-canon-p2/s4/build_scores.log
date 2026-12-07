@@ -1,0 +1,4 @@
+$ /home/mikechu/anaconda3/bin/python /home/mikechu/Documents/Projects/DCR/scripts/make_legacy_scores.py --signals /home/mikechu/Documents/Projects/DCR/results/p4_multiseed_canon/p2/s4/signals.parquet --out /home/mikechu/Documents/Projects/DCR/results/unified/legacy/scores/1k-canon-p2-s4.parquet --msd-source /home/mikechu/Documents/Projects/DCR/data/processed/rank_signals_1k.parquet
+
+OMP: Warning #179: Function Can't set size of SHM failed:
+[scores] /home/mikechu/Documents/Projects/DCR/results/p4_multiseed_canon/p2/s4/signals.parquet -> /home/mikechu/Documents/Projects/DCR/results/unified/legacy/scores/1k-canon-p2-s4.parquet: 6,828 charts, 8 score columns, msd missing on 0 charts

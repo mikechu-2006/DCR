@@ -1,0 +1,14 @@
+$ /home/mikechu/anaconda3/bin/python /home/mikechu/Documents/Projects/DCR/scripts/rank_metric_suite.py --split-table /home/mikechu/Documents/Projects/DCR/data/processed/step1_randommerge_p2_s3.parquet --calib-split train --test-split test --scores /home/mikechu/Documents/Projects/DCR/results/unified/legacy/scores/randommerge-p2-s3.parquet --out /home/mikechu/Documents/Projects/DCR/results/unified/legacy/runs/randommerge-p2/s3/metrics.json --out-csv /home/mikechu/Documents/Projects/DCR/results/unified/legacy/runs/randommerge-p2/s3/metrics.csv --calib-pairs 5000000
+
+OMP: Warning #179: Function Can't set size of SHM failed:
+[suite] calibration=train rows=318,076 test=test rows=135,525
+[suite] calibration comparisons used: 1,829,858 (players 12,120)
+[suite] wrote /home/mikechu/Documents/Projects/DCR/results/unified/legacy/runs/randommerge-p2/s3/metrics.json
+  sunny_star               pair=0.60559 record=0.60053 macro=0.59072 lw_rho=0.5388
+  daniel_star              pair=0.63582 record=0.63569 macro=0.63177 lw_rho=0.4324
+  star                     pair=0.64667 record=0.64531 macro=0.63986 lw_rho=0.3882
+  cm3p_linear              pair=0.62421 record=0.62435 macro=0.62676 lw_rho=0.4462
+  cm3p_linear_extra        pair=0.58490 record=0.58290 macro=0.58213 lw_rho=0.5618
+  cm3p_mlp_extra           pair=0.58909 record=0.59650 macro=0.61291 lw_rho=0.5134
+  cm3p_mlp_h64_L2          pair=0.61875 record=0.62083 macro=0.62692 lw_rho=0.4491
+  msd_overall              pair=0.63689 record=0.63721 macro=0.63411 lw_rho=0.4241

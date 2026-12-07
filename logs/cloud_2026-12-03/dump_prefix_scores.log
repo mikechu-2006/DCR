@@ -1,0 +1,4 @@
+[dump] w_s |2.4544|  w_d |2.7335|
+[dump] train: rows=3296048 charts=13575 s_mean=0.6171 s_std=0.9514 secs=25.9
+[dump] val: rows=372679 charts=1534 s_mean=0.6050 s_std=0.9516 secs=3.8
+[dump] test: rows=394004 charts=1362 s_mean=0.6548 s_std=0.9508 secs=2.8

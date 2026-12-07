@@ -1,0 +1,16 @@
+{
+ "views_300000": {
+  "path": "runs/d2v_e1_e3/h4c/a20d/train/D/s1/views_300000.pt",
+  "step": 5938,
+  "pair_views": 300047,
+  "val_nll": null,
+  "sha256": "0262cb55b6e06511d3d2b9c48d3a5ec0927744f2d087f7f19afeca2818ba8fe2"
+ },
+ "last": {
+  "path": "runs/d2v_e1_e3/h4c/a20d/train/D/s1/last.pt",
+  "step": 19801,
+  "pair_views": 1000035,
+  "val_nll": null,
+  "sha256": "78218131df0a2d603945b0c52a4d8d521d7222658ec2931e7b44d25155c0e65b"
+ }
+}

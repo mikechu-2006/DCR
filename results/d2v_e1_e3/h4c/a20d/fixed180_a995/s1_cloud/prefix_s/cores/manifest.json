@@ -1,0 +1,7 @@
+{
+ "w_s": "results/d2v_e1_e3/h4c/a20d/fixed180_a995/s1/prefix_s/w_s.npy",
+ "w_d": "results/d2v_e1_e3/h4c/a20d/fixed180_a995/s1/w_e2.npy",
+ "core_cache": "data/processed/h4c_a20d_core_states",
+ "prefix_cache": "data/processed/h4c_a20d_prefix_states",
+ "splits": "train,val,test"
+}

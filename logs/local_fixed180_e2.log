@@ -1,0 +1,7 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[hist] cache train charts=13575 cores=3296048
+[hist] cache val charts=1534 cores=372679
+[hist] cache test charts=1362 cores=394004
+[hist] fit pairs 2003184 / 9146481
+[hist] val pairs 96097 test pairs 838959
+[hist] noteweight init obj=0.57451 |w|=2.5098

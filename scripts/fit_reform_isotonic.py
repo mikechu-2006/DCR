@@ -210,16 +210,14 @@ def main() -> int:
         else:
             knots, mae = fit_one(values, target, weights)
             fit_bounds = {}
-        model_id = spec["model_id"]
-        if name == "DCR":
-            model_id = raw_meta.get("model_ids", {}).get(name) or model_id
+        model_id = raw_meta.get("model_ids", {}).get(name) or spec["model_id"]
         entry = {"model_id": model_id, "raw_column": col,
                  "n_anchors": int(len(raw)), "n_distinct_raw_scores": int(np.unique(values).size),
                  "raw_min": float(values.min()), "raw_max": float(values.max()),
                  "fit_mae_on_anchors": mae, "calibration": knots, **fit_bounds}
         if spec["method"] == "CM3P_ext":
-            methods.setdefault("CM3P_ext", {"default_model_id": "RM_L", "models": {}})
-            methods["CM3P_ext"]["models"][spec["model_id"]] = entry
+            methods.setdefault("CM3P_ext", {"default_model_id": model_id, "models": {}})
+            methods["CM3P_ext"]["models"][model_id] = entry
         else:
             methods[spec["method"]] = entry
 

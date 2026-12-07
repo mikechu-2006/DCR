@@ -1,0 +1,42 @@
+{
+ "schema": "dcr.pool_mlp_swap_prereg.v1",
+ "created": "2026-12-07",
+ "question": "在冻结 L512 ep08 encoder 与同一线性底座上，把 B 读出的 '先判定加权聚合、后 MLP' 换成 '先逐 token MLP、后判定加权聚合' 是否改善 a995 整谱排序？",
+ "arms": {
+  "pool_mlp": "z = sum_i p_i h_i / sum_i p_i; zhat = zscore(L2norm(z)); s = w_A.zhat + f(zhat), f: 512->128->GELU->1 (last layer zero-init) -- exactly the matrix B arm",
+  "mlp_pool": "v_i = L2norm(h_i); s = w_A.zhat + sum_i p_i g(v_i) / sum_i p_i, g: 512->128->GELU->1 (last layer zero-init), same parameter shapes and the same canonical initialisation as f"
+ },
+ "inputs": {
+  "encoder": "L512 ep08 (seed 0) checkpoint, frozen",
+  "token_states": "scripts/extract_full_chart_token_states.py: per-token h_i for tokens with judgement mass p_i>0, fp16; p_i from judgement_mass",
+  "data": "a995 split table + full_chart_segments; same test set as the radius matrix (Q4)"
+ },
+ "protocol": {
+  "pairs": "record-weighted within-player BT pairs, train cap 2,000,000 seed 0, val/test full",
+  "init": "matrix init_states.pt canonical f state per readout seed; both arms load the same state (same shapes)",
+  "training": "AdamW lr 1e-3 wd 1e-4, 8192 pairs/step, <=40 epochs, val-record early stop patience 6, clip 1.0, cosine LR",
+  "beta": "fitted on full val pairs per arm, frozen on test",
+  "metric": "test record NLL (lower better)",
+  "inference": "player_id_base cluster paired bootstrap, 2000 reps",
+  "practical_scale": 0.002,
+  "seeds": [
+   0,
+   1,
+   2
+  ]
+ },
+ "primary": "mlp_pool - pool_mlp on test record NLL (paired by seed, shared resample indices; ensemble over 3 seeds)",
+ "secondary": "each arm vs the frozen matrix B ensemble",
+ "decision": {
+  "positive": "primary delta < 0 and 95% CI upper < 0",
+  "practical": "CI upper <= -0.002 -> 'swapping the order gives a >=0.002 practical improvement'",
+  "excluded": "CI inside +/-0.002 -> 'no practical difference between the two orders in this setup'",
+  "replay": "pool_mlp arm must reproduce the matrix B ensemble within ~1e-3; otherwise the new pipeline is not comparable"
+ },
+ "limitations": [
+  "single pretraining checkpoint (l512 ep08 seed 0)",
+  "tokens are L2-normalised before g; the pool_mlp arm uses the matrix z-normalisation of the aggregated vector",
+  "f and g share the same parameter shapes/init but receive inputs of different statistics",
+  "the token cache keeps only p_i>0 tokens (p_i=0 contributes zero to both pooling formulas)"
+ ]
+}

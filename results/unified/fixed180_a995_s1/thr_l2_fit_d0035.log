@@ -1,0 +1,12 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[thr] train: charts=12952 windows=127441 pairs=9146481
+[thr] val: charts=1449 windows=14318 pairs=96097
+[thr] test: charts=1357 windows=15668 pairs=838959
+[thr] delta=0.035 init_norm=3.770
+[thr] outer 0: mean_active=2.87 loss=0.629184
+[thr] outer 1: mean_active=3.12 loss=0.629114
+[thr] outer 2: mean_active=3.09 loss=0.629104
+[thr] outer 3: mean_active=3.11 loss=0.629105
+[thr] outer 4: mean_active=3.09 loss=0.629106
+[thr] outer 5: mean_active=3.11 loss=0.629107
+[thr] WROTE results/unified/fixed180_a995_s1/thr_l2/d0035 mean_active 3.0884032249450684 active_frac 0.12868347764015198

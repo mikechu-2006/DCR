@@ -1,0 +1,101 @@
+{
+  "fits": {
+    "rules4": {
+      "kind": "external_only",
+      "features": [
+        "msd",
+        "sunny",
+        "log_n",
+        "od"
+      ],
+      "beta_weights": [
+        0.1530045003492617,
+        1.1378406270760275,
+        -0.13270515270718833,
+        -0.03684115883631095
+      ],
+      "fit_nll": 0.6071207352547591,
+      "fit_comparisons": 2004270,
+      "fit_split": "train"
+    },
+    "cm3p_ext4_post": {
+      "kind": "posthoc_stack",
+      "base": "cm3p_ext",
+      "features": [
+        "cm3p_ext",
+        "log_n",
+        "od"
+      ],
+      "beta_weights": [
+        1.1910089886176973,
+        -0.07730154919840751,
+        0.006672019371195829
+      ],
+      "fit_nll": 0.5773820341555754,
+      "fit_comparisons": 2004270,
+      "fit_split": "train"
+    },
+    "cm3p_ext_len_od_post": {
+      "kind": "posthoc_stack",
+      "base": "cm3p_ext",
+      "features": [
+        "cm3p_ext",
+        "log_n",
+        "od"
+      ],
+      "beta_weights": [
+        1.1696512170562208,
+        -0.035753849764950586,
+        0.0044659749196220245
+      ],
+      "fit_nll": 0.577801674246979,
+      "fit_comparisons": 2004270,
+      "fit_split": "train"
+    },
+    "d2v_ext4_post": {
+      "kind": "posthoc_stack",
+      "base": "d2v_ext",
+      "features": [
+        "d2v_ext",
+        "log_n",
+        "od"
+      ],
+      "beta_weights": [
+        1.1643591992545756,
+        -0.05276260493681317,
+        0.0293130041098188
+      ],
+      "fit_nll": 0.5593829018783775,
+      "fit_comparisons": 2004270,
+      "fit_split": "train"
+    },
+    "d2v_ext_len_od_post": {
+      "kind": "posthoc_stack",
+      "base": "d2v_ext",
+      "features": [
+        "d2v_ext",
+        "log_n",
+        "od"
+      ],
+      "beta_weights": [
+        1.1532852128666289,
+        -0.021445743232159555,
+        0.02854083809506215
+      ],
+      "fit_nll": 0.5594601126568324,
+      "fit_comparisons": 2004270,
+      "fit_split": "train"
+    }
+  },
+  "base_scores": "results/unified/full_p2_s1/scores_ext.parquet",
+  "mode": "p2",
+  "calib_split": "train",
+  "feature_definitions": {
+    "msd": "msd_overall",
+    "sunny": "sunny_star",
+    "log_n": "log(1+n_notes)",
+    "od": "od (0-10)",
+    "log_len": "log(hit_length seconds)"
+  },
+  "note": "all fits use pairwise BT NLL + L2=1e-3; test rows never used"
+}

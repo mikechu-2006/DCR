@@ -1,0 +1,36 @@
+[cont] cache train charts=13575 cores=3296048
+[cont] cache val charts=1534 cores=372679
+[cont] cache test charts=1362 cores=394004
+[cont] fit pairs 2001947 / 36904129
+[cont] ylog mean=0.0197 sd=1.1584  yacc mean=0.0004 sd=0.0220
+[cont] sign check ylog|y=1 mean=0.9297  ylog|y=0 mean=-0.9133
+[cont] val pairs 408315 test pairs 3517875
+[cont] noteweight init obj=0.57984 |w|=2.2143
+[cont] computed s none/train
+[cont] computed s none/val
+[cont] computed s none/test
+[cont] arm b0: agg=mean loss=bt s=none target=logloss | s_mean=0.000 s_pos=0.000 beta_train=1.000 sy=1.0000 hd=1.000
+[cont]   val=0.597542 test=0.576101 beta=0.988 |w|=2.214
+[cont]   diag {"active_mass_frac": 1.0, "top_quantile_hit_frac": NaN, "s_mean": 0.0, "s_pos_frac": 0.0, "s_sat_frac": 0.0, "d_mean": -1.4676184404660735, "r_mean": -1.4676184404660735}
+[cont] arm t0: agg=mean loss=gauss s=none target=logloss | s_mean=0.000 s_pos=0.000 beta_train=1.086 sy=1.1584 hd=1.000
+[cont]   val=0.591155 test=0.568987 beta=1.937 |w|=3.109
+[cont]   diag {"active_mass_frac": 1.0, "top_quantile_hit_frac": NaN, "s_mean": 0.0, "s_pos_frac": 0.0, "s_sat_frac": 0.0, "d_mean": -1.5150645445588704, "r_mean": -1.5150645445588704}
+[cont] arm t0h: agg=mean loss=huber s=none target=logloss | s_mean=0.000 s_pos=0.000 beta_train=1.086 sy=1.1584 hd=1.000
+[cont]   val=0.594081 test=0.571833 beta=1.837 |w|=2.091
+[cont]   diag {"active_mass_frac": 1.0, "top_quantile_hit_frac": NaN, "s_mean": 0.0, "s_pos_frac": 0.0, "s_sat_frac": 0.0, "d_mean": -0.9957356565500385, "r_mean": -0.9957356565500385}
+[cont] computed s e2/train
+[cont] computed s e2/val
+[cont] computed s e2/test
+[cont] arm b2: agg=threshold loss=bt s=e2 target=logloss | s_mean=2.546 s_pos=0.991 beta_train=1.000 sy=1.0000 hd=1.000
+[cont]   val=0.588663 test=0.570055 beta=1.005 |w|=2.394
+[cont]   diag {"active_mass_frac": 0.1279277400905857, "top_quantile_hit_frac": 0.9877665799860429, "s_mean": 2.5460471788910457, "s_pos_frac": 0.9914876846453693, "s_sat_frac": 0.47013878438663514}
+[cont] arm t2: agg=threshold loss=gauss s=e2 target=logloss | s_mean=2.546 s_pos=0.991 beta_train=0.893 sy=1.1584 hd=1.000
+[cont]   val=0.590229 test=0.565979 beta=1.522 |w|=3.232
+[cont]   diag {"active_mass_frac": 0.15049547196298863, "top_quantile_hit_frac": 0.9953337844157654, "s_mean": 2.5460471788910457, "s_pos_frac": 0.9914876846453693, "s_sat_frac": 0.47013878438663514}
+[cont] arm t2h: agg=threshold loss=huber s=e2 target=logloss | s_mean=2.546 s_pos=0.991 beta_train=0.893 sy=1.1584 hd=1.000
+[cont]   val=0.590810 test=0.567602 beta=1.478 |w|=2.215
+[cont]   diag {"active_mass_frac": 0.16006545694723462, "top_quantile_hit_frac": 0.9954537254363259, "s_mean": 2.5460471788910457, "s_pos_frac": 0.9914876846453693, "s_sat_frac": 0.47013878438663514}
+[cont] arm t2a: agg=threshold loss=gauss s=e2 target=acc | s_mean=2.546 s_pos=0.991 beta_train=0.017 sy=0.0220 hd=1.000
+[cont]   val=0.592312 test=0.570313 beta=1.716 |w|=3.282
+[cont]   diag {"active_mass_frac": 0.15477869557912283, "top_quantile_hit_frac": 0.9966656760552229, "s_mean": 2.5460471788910457, "s_pos_frac": 0.9914876846453693, "s_sat_frac": 0.47013878438663514}
+[cont] done -> results/continuous_loss/s1/continuous_loss.json

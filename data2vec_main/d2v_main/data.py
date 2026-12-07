@@ -104,3 +104,50 @@ def collate_windows(batch: list[dict]) -> dict:
         "chart_id": torch.tensor([b["chart_id"] for b in batch], dtype=torch.long),
         "start": torch.tensor([b["start"] for b in batch], dtype=torch.long),
     }
+
+class PlannedWindowDataset(Dataset):
+    """Fixed (chart_id, start) windows from a pre-computed plan.
+
+    Used by the pretraining-objective ablation so that both arms consume the
+    exact same window sequence.  The plan rows are already in consumption order
+    (epoch-major); a single pass over the dataset is the whole schedule.
+    """
+
+    def __init__(self, store: ChartStore, cfg: dict, rows: list[dict]):
+        self.store = store
+        self.cfg = cfg
+        self.rows = rows
+        d = cfg["data"]
+        self.frame_hz = int(d["frame_hz"])
+        self.window_frames = int(round(float(d["window_sec"]) * self.frame_hz))
+        self.sigma_ms = float(d["gaussian_sigma_ms"])
+        self.spec = ChannelSpec.from_config(cfg)
+        self.use_attributes = self.spec.n_channels > 8
+        if self.use_attributes and self.spec.n_channels != int(
+                cfg.get("model", {}).get("in_channels", self.spec.n_channels)):
+            raise ValueError(
+                "model.in_channels=%r does not match data.channels (%d channels)"
+                % (cfg.get("model", {}).get("in_channels"), self.spec.n_channels))
+
+    def __len__(self) -> int:
+        return len(self.rows)
+
+    def __getitem__(self, i: int) -> dict:
+        r = self.rows[i]
+        cid = int(r["chart_id"])
+        start = int(r["start"])
+        path = self.store.path(cid)
+        events, _ = parse_chart(str(path), self.frame_hz)
+        window = build_window(events, start, self.window_frames,
+                              self.frame_hz, self.sigma_ms)
+        if self.use_attributes:
+            attrs = parse_attributes(path, self.frame_hz)
+            block = build_attribute_window(attrs, start, self.window_frames,
+                                           self.frame_hz, self.spec, self.sigma_ms)
+            window = np.concatenate([window, block], axis=0)
+        return {
+            "x": torch.from_numpy(np.ascontiguousarray(window)),
+            "valid_len": int(r.get("valid_len", self.window_frames)),
+            "chart_id": cid,
+            "start": start,
+        }

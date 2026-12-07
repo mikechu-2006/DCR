@@ -1,0 +1,224 @@
+{
+  "schema": "dcr.radius_readout_matrix.v1",
+  "status": "done",
+  "created": "2026-12-06 06:59:04",
+  "host": "cpu1-39",
+  "command": "/hpc2hdd/home/aiaa3111_l01_008/.conda/envs/DCR/bin/python scripts/fit_radius_readout_matrix.py --emb-root results/s512l_attention_radius_20261205/emb --radii l128,l512 --epochs ep08 --out-dir results/s512l_attention_radius_20261205/matrix --threads 64 --max-pairs 2000000 --seeds 0,1,2",
+  "argv": [
+    "scripts/fit_radius_readout_matrix.py",
+    "--emb-root",
+    "results/s512l_attention_radius_20261205/emb",
+    "--radii",
+    "l128,l512",
+    "--epochs",
+    "ep08",
+    "--out-dir",
+    "results/s512l_attention_radius_20261205/matrix",
+    "--threads",
+    "64",
+    "--max-pairs",
+    "2000000",
+    "--seeds",
+    "0,1,2"
+  ],
+  "mode": "matrix",
+  "emb_root": "results/s512l_attention_radius_20261205/emb",
+  "legacy_emb_dir": null,
+  "radii": [
+    "l128",
+    "l512"
+  ],
+  "epochs": {
+    "l128": [
+      "ep08"
+    ],
+    "l512": [
+      "ep08"
+    ]
+  },
+  "units": [
+    {
+      "radius": "l128",
+      "epoch": "ep08",
+      "path": "results/s512l_attention_radius_20261205/emb/l128/ep08"
+    },
+    {
+      "radius": "l512",
+      "epoch": "ep08",
+      "path": "results/s512l_attention_radius_20261205/emb/l512/ep08"
+    }
+  ],
+  "split_table": "/hpc2hdd/home/aiaa3111_l01_008/DCR/data/processed/step1_h4c_fixed180_a995_split.parquet",
+  "out_dir": "results/s512l_attention_radius_20261205/matrix",
+  "hyperparams": {
+    "arms": [
+      "A",
+      "B",
+      "BD3",
+      "BD3z"
+    ],
+    "lam_grid": [
+      0.0001,
+      0.001
+    ],
+    "max_pairs": 2000000,
+    "maxiter": 100,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "epochs_readout": 40,
+    "patience": 6,
+    "batch_pairs": 8192,
+    "lr": 0.001,
+    "wd": 0.0001,
+    "hidden": 128,
+    "threads": 64,
+    "device": "cpu"
+  },
+  "protocol": {
+    "features": "z / zmean / zg each L2-normalised then z-scored with the unit's train-split statistics",
+    "stats_used": "train charts present in both the split table and the embeddings",
+    "pairs": "pair_arrays: train cap=max_pairs seed=0, val/test full; sampled once on the shared canonical chart set",
+    "pair_shuffle": "np.random.default_rng(seed).permutation per readout epoch; same stream for every (radius, epoch)",
+    "arm_A": "weighted BT + L2, lambda on val record, beta val->test",
+    "mlp_recipe": "AdamW lr=1e-3 wd=1e-4, 8192 pairs/step, <=40 epochs, val-record early stop patience 6, clip 1.0, cosine LR",
+    "ensemble": "chart-wise mean of seed scores; beta fitted on the val ensemble and frozen for test"
+  },
+  "init": {
+    "sha256": "2cf6960c32a5d868024582f90bfd2531bad6a2b9ba97cd4b82a70b2a11918588",
+    "per_seed_sha256": {
+      "0": "1fec53e7c2e853acf06f433e08e58bdc47f2142711d6ee48c5dac194b31e18da",
+      "1": "c98a0e5ed41eb9ffd8ce8997f3d2bb0baafdf9639413c2d7f78b7f8c02dd12b1",
+      "2": "05c1b8cc33ff0a79aeef05677bf81bc51888f066c2caa4c1b633fc4e9ef135ae"
+    },
+    "construction": "one canonical (f, h) per seed under torch.manual_seed(seed); B clones f, BD3/BD3z clone the same f and h",
+    "file": "init_states.pt"
+  },
+  "data": {
+    "shared_charts": {
+      "train": 12964,
+      "val": 1450,
+      "test": 1357
+    },
+    "pairs": {
+      "train": 2003285,
+      "val": 96098,
+      "test": 838959
+    },
+    "rows": {
+      "train": 406694,
+      "val": 39351,
+      "test": 102782
+    },
+    "id_audit": {
+      "train": {
+        "n_shared_charts": 12964,
+        "per_unit_charts": {
+          "l128/ep08": 12964,
+          "l512/ep08": 12964
+        },
+        "dropped_charts": {}
+      },
+      "val": {
+        "n_shared_charts": 1450,
+        "per_unit_charts": {
+          "l128/ep08": 1450,
+          "l512/ep08": 1450
+        },
+        "dropped_charts": {}
+      },
+      "test": {
+        "n_shared_charts": 1357,
+        "per_unit_charts": {
+          "l128/ep08": 1357,
+          "l512/ep08": 1357
+        },
+        "dropped_charts": {}
+      }
+    }
+  },
+  "versions": {
+    "python": "3.12.15",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "torch": "2.11.0+cu128"
+  },
+  "results_file": "results.json",
+  "elapsed_s": 11899.7,
+  "results_summary": [
+    {
+      "radius": "l128",
+      "epoch": "ep08",
+      "path": "results/s512l_attention_radius_20261205/emb/l128/ep08",
+      "elapsed_s": 6228.6,
+      "A": {
+        "test_record": 0.5610048709335322,
+        "lam": 0.001
+      },
+      "arms": {
+        "B": {
+          "test_record": 0.5478882797920239,
+          "best_eps": [
+            1,
+            1,
+            1
+          ]
+        },
+        "BD3": {
+          "test_record": 0.5478444255873673,
+          "best_eps": [
+            8,
+            9,
+            6
+          ]
+        },
+        "BD3z": {
+          "test_record": 0.5479505415506752,
+          "best_eps": [
+            8,
+            12,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "radius": "l512",
+      "epoch": "ep08",
+      "path": "results/s512l_attention_radius_20261205/emb/l512/ep08",
+      "elapsed_s": 5666.8,
+      "A": {
+        "test_record": 0.5607958705953473,
+        "lam": 0.0001
+      },
+      "arms": {
+        "B": {
+          "test_record": 0.5404527047563915,
+          "best_eps": [
+            3,
+            3,
+            2
+          ]
+        },
+        "BD3": {
+          "test_record": 0.5460184770688026,
+          "best_eps": [
+            3,
+            3,
+            7
+          ]
+        },
+        "BD3z": {
+          "test_record": 0.5409031217421088,
+          "best_eps": [
+            1,
+            14,
+            7
+          ]
+        }
+      }
+    }
+  ]
+}

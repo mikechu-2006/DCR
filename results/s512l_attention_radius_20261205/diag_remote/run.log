@@ -1,0 +1,51 @@
+[remote] host=lenovo-05 nproc=128 idle_pct=97.99 threads=48 start=2026-12-06_12:34:09
+[remote] 1/3 OLD post_v2 matrix A,B,BD3,BD3z,D3,D3z
+[remote] old rc=1 12:40:52
+[remote] 2/3 NEW ep05 matrix A,B,BD3z,D3,D3z
+[remote] ep05 rc=0 12:50:21
+[remote] 3/3 NEW ep08 extra matrix A,D3,D3z
+[remote] ep08extra rc=0 12:54:35
+[remote] bs old_BD3z_minus_B rc=0
+[remote] bs old_D3_minus_A rc=0
+[remote] bs old_D3z_minus_A rc=0
+[remote] bs ep05_l128_BD3z_minus_B rc=0
+[remote] bs ep05_l128_D3_minus_A rc=0
+[remote] bs ep05_l128_D3z_minus_A rc=0
+[remote] bs ep08_l128_D3_minus_A rc=0
+[remote] bs ep05_l512_BD3z_minus_B rc=0
+[remote] bs ep05_l512_D3_minus_A rc=0
+[remote] bs ep05_l512_D3z_minus_A rc=0
+[remote] bs ep08_l512_D3_minus_A rc=0
+[remote] bs ep05_main_B rc=0
+[remote] bs ep05_main_D3 rc=0
+[remote] bs ep05_main_D3z rc=0
+[remote] bs ep08_main_D3 rc=0
+[remote] bs ep08_main_D3z rc=0
+[remote] === matrix test records (ensemble test record NLL) ===
+## diag/matrix_ep05/results.json
+   l128 ep05 {'A': 0.55989, 'B': 0.549036, 'BD3z': 0.549209, 'D3': 0.554579, 'D3z': 0.552262}
+   l512 ep05 {'A': 0.560276, 'B': 0.542487, 'BD3z': 0.542303, 'D3': 0.552767, 'D3z': 0.552486}
+## diag/matrix_ep08_extra/results.json
+   l128 ep08 {'A': 0.561005, 'D3': 0.559497, 'D3z': 0.554051}
+   l512 ep08 {'A': 0.560796, 'D3': 0.556134, 'D3z': 0.551324}
+## diag/matrix_old/results.json
+   legacy ep00 {'A': 0.570237, 'B': 0.546477, 'BD3': 0.545079, 'BD3z': 0.54385, 'D3': 0.557236, 'D3z': 0.554404}
+[remote] === bootstrap deltas (test record; last arm minus ref) ===
+ep05_l128_BD3z_minus_B B 0.549036 BD3z 0.549209 delta 0.000186 ci [-0.000442, 0.000849]
+ep05_l128_D3_minus_A A 0.55989 D3 0.55458 delta -0.005281 ci [-0.006278, -0.004247]
+ep05_l128_D3z_minus_A A 0.55989 D3z 0.552262 delta -0.007605 ci [-0.008586, -0.006644]
+ep05_l512_BD3z_minus_B B 0.542487 BD3z 0.542303 delta -0.000177 ci [-0.000657, 0.000295]
+ep05_l512_D3_minus_A A 0.560276 D3 0.552767 delta -0.007496 ci [-0.008618, -0.006347]
+ep05_l512_D3z_minus_A A 0.560276 D3z 0.552486 delta -0.007781 ci [-0.008724, -0.006828]
+ep05_main_B l128 0.549036 l512 0.542487 delta -0.006577 ci [-0.00788, -0.005202]
+ep05_main_D3 l128 0.55458 l512 0.552767 delta -0.001831 ci [-0.003266, -0.000481]
+ep05_main_D3z l128 0.552262 l512 0.552486 delta 0.000208 ci [-0.000926, 0.001369]
+ep08_l128_D3_minus_A A 0.561005 D3 0.559497 delta -0.001489 ci [-0.002879, -0.00017]
+ep08_l512_D3_minus_A A 0.560796 D3 0.556134 delta -0.004649 ci [-0.005713, -0.003553]
+ep08_main_D3 l128 0.559497 l512 0.556134 delta -0.003383 ci [-0.004956, -0.001915]
+ep08_main_D3z l128 0.554051 l512 0.551324 delta -0.002743 ci [-0.004015, -0.001496]
+old_BD3z_minus_B B 0.546477 BD3z 0.543851 delta -0.002619 ci [-0.003241, -0.002025]
+old_D3_minus_A A 0.570237 D3 0.557236 delta -0.012964 ci [-0.014485, -0.011465]
+old_D3z_minus_A A 0.570237 D3z 0.554404 delta -0.015795 ci [-0.017094, -0.014503]
+SUMMARY_DONE
+[remote] DONE 2026-12-06 12:55:47

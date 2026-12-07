@@ -1,0 +1,69 @@
+{
+ "jobs": [
+  {
+   "job": "14132121",
+   "label": "h4c_pretrain_base8_a19d_a20d",
+   "phase": "H4c pretrain",
+   "elapsed_h": 1.609,
+   "gpu_h": 1.609
+  },
+  {
+   "job": "14132122",
+   "label": "h4c_canary",
+   "phase": "canary",
+   "elapsed_h": 0.319,
+   "gpu_h": 0.319
+  },
+  {
+   "job": "14132127",
+   "label": "h4c_behaviour_A",
+   "phase": "H4c s1 behaviour",
+   "elapsed_h": 2.16,
+   "gpu_h": 2.16
+  },
+  {
+   "job": "14132124",
+   "label": "a20shuf_train",
+   "phase": "track B attr",
+   "elapsed_h": 0.678,
+   "gpu_h": 0.678
+  },
+  {
+   "job": "14132125",
+   "label": "a20shuf_extract",
+   "phase": "track B attr",
+   "elapsed_h": 0.114,
+   "gpu_h": 0.114
+  },
+  {
+   "job": "14136974",
+   "label": "h4c_linear_a20d",
+   "phase": "linear",
+   "elapsed_h": 0.644,
+   "gpu_h": 0.644
+  },
+  {
+   "job": "14136998",
+   "label": "h4c_behaviour_C",
+   "phase": "H4c s1 behaviour",
+   "elapsed_h": 2.467,
+   "gpu_h": 2.467
+  },
+  {
+   "job": "14136999",
+   "label": "h4c_behaviour_D",
+   "phase": "H4c s1 behaviour",
+   "elapsed_h": 2.225,
+   "gpu_h": 2.225
+  }
+ ],
+ "phase_gpu_h": {
+  "H4c pretrain": 1.609,
+  "canary": 0.319,
+  "H4c s1 behaviour": 6.852,
+  "track B attr": 0.792,
+  "linear": 0.644
+ },
+ "total_gpu_h": 10.216,
+ "note": "1 job = 1 GPU; elapsed wall time from sacct"
+}

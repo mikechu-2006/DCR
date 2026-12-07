@@ -1,0 +1,76 @@
+{
+  "protocol": "Full, common feature coverage, 80/20 by base account, uniform pair sampling without replacement. nll_all_test evaluates every eligible test comparison; nll and delta_nll use the sampled test pairs.",
+  "seed": 3111,
+  "l2": 0.001,
+  "sha256": {
+    "plays": "3cc8b0ceabba55e90bdcc8aee563cb0acd7306bdb9fa17854c75b333f5a2e432",
+    "rules": "2d3e86da07b2c153943132a294491a18299d1718a949e60962b4613ed9dacf49",
+    "metadata": "08cb478425462427afe4fabbebd7776f4f98d610038f341756e5e5e66f855451",
+    "data2vec": "7b3d037ec014cbc8d41f1c7be6b8c0e62fd59729dfe58f828e2205aa9411762b",
+    "cm3p": "0a7303989ce0271c691c657214ece43c13863a9ce140cf32d5251ce040bba39d"
+  },
+  "train_accounts": 16545,
+  "test_accounts": 4136,
+  "train_pairs": 2000000,
+  "test_pairs": 1000000,
+  "available_train_pairs": 202991926,
+  "available_test_pairs": 52045743,
+  "test_charts": 15997,
+  "case": {
+    "higher_a": 189,
+    "ties": 0,
+    "higher_b": 57
+  },
+  "methods": {
+    "sunny": {
+      "nll": 0.6015895987730878,
+      "nll_all_test": 0.601028368060153,
+      "train_nll": 0.6081487021497295,
+      "spearman_macro": 0.5533415761892414,
+      "spearman_chart_weighted": 0.5554322742640604,
+      "spearman_n_segments": 3010
+    },
+    "rules": {
+      "nll": 0.6017031893552498,
+      "nll_all_test": 0.6011463312594812,
+      "train_nll": 0.6082023173347844,
+      "spearman_macro": 0.5539648660817885,
+      "spearman_chart_weighted": 0.555515950951437,
+      "spearman_n_segments": 3010
+    },
+    "data2vec": {
+      "nll": 0.5521536768218313,
+      "nll_all_test": 0.5517210603524361,
+      "train_nll": 0.5541845982343342,
+      "spearman_macro": 0.5454141648737028,
+      "spearman_chart_weighted": 0.6006997909517854,
+      "spearman_n_segments": 3010,
+      "delta_nll": -0.04954951253341852,
+      "delta_ci_95": [
+        -0.05319555494999206,
+        -0.04597740227831168
+      ]
+    },
+    "cm3p": {
+      "nll": 0.5669711629863718,
+      "nll_all_test": 0.5663325500997315,
+      "train_nll": 0.5703265515143954,
+      "spearman_macro": 0.5460943473634848,
+      "spearman_chart_weighted": 0.5860106801251704,
+      "spearman_n_segments": 3010,
+      "delta_nll": -0.03473202636887778,
+      "delta_ci_95": [
+        -0.037494979930212356,
+        -0.032125867714369136
+      ]
+    },
+    "official": {
+      "nll": 0.6353077493404121,
+      "nll_all_test": 0.6349138578165782,
+      "train_nll": 0.6397002635682508,
+      "spearman_macro": 0.41063291705199345,
+      "spearman_chart_weighted": 0.4176926314313602,
+      "spearman_n_segments": 3010
+    }
+  }
+}

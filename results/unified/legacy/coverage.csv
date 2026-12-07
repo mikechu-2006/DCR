@@ -1,0 +1,5 @@
+protocol,seeds,n_seeds,calib_split,test_rows,test_pairs_all,calib_players,n_methods,charts_scored,records_scored,players_scored
+1k-p2,1-5,5,train,32971,1124179,1019,8,4625,32889,908
+1k-p4,1-5,5,train,17569,791078,617,8,2116,17915,378
+randommerge-p2,1-5,5,train,136350,3615390,12088,8,17093,134018,8073
+randommerge-p4,1-5,5,train,70838,2205007,7103,8,7274,72928,3561

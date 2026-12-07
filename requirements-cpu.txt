@@ -1,0 +1,9 @@
+# CPU 参考环境（step2 的 NLL / RMSE 数字由它产出）
+#   pip install -r requirements-cpu.txt
+#
+# torch 2.13.0 的 CPU wheel 只发布在 PyTorch 自己的 cpu index 上；
+# PyPI 的 Linux torch wheel 自带 CUDA，装进来会让 --device auto 走到 cuda。
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+-r requirements.txt
+torch==2.13.0+cpu

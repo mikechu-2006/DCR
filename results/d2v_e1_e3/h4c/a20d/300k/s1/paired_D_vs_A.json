@@ -1,0 +1,33 @@
+{
+ "in": "data/processed/step1_h4c_s1.parquet",
+ "a": "results/d2v_e1_e3/h4c/a20d/300k/D/s1/d_test.parquet",
+ "b": "results/d2v_e1_e3/h4c/a20d/300k/A/s1/d_test.parquet",
+ "split": "test",
+ "strict_pairs": true,
+ "n_charts": 1362,
+ "n_players": 5265,
+ "n_player_clusters": 6066,
+ "n_pairs_all": 3517875,
+ "n_pairs_strict": 3517702,
+ "nll_a": 0.5769370373275536,
+ "nll_b": 0.5976357839036083,
+ "delta": -0.02069874657605464,
+ "nll_a_all": 0.5769505463247869,
+ "nll_b_all": 0.597651156558625,
+ "delta_all": -0.020700610233838068,
+ "beta_a": 1.1857634469193947,
+ "beta_b": 1.0872885951285178,
+ "ci_player": [
+  -0.02285025902086686,
+  -0.018574049096562118
+ ],
+ "ci_chart": [
+  -0.031708665339301306,
+  -0.010814365237663963
+ ],
+ "bootstrap": 2000,
+ "cluster_col": "player_id_base",
+ "ceiling_cache": "results/d2v_e1_e3/h4c/cache/s1/ceiling_2748a5ce8ec004ce.npz",
+ "ceiling_n": 3517702,
+ "pair_set_sha256": "7791dd55bea5e9b6f26ed21394e690908f271956994c8cc6da6906d0be5e8631"
+}

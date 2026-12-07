@@ -1,0 +1,27 @@
+{
+  "split_table": "data/processed/step1_full_pairbest_p2_s1.parquet",
+  "n_charts": 20827,
+  "folds": 5,
+  "fit_pairs_cap": 2000000,
+  "lam": 0.001,
+  "columns": [
+    "cm3p_linear",
+    "cm3p_ext",
+    "d2v_linear",
+    "d2v_ext",
+    "sunny",
+    "daniel",
+    "msd",
+    "star"
+  ],
+  "finite": {
+    "cm3p_linear": 20827,
+    "cm3p_ext": 20827,
+    "d2v_linear": 20827,
+    "d2v_ext": 20827,
+    "sunny": 20827,
+    "daniel": 20827,
+    "msd": 20827,
+    "star": 20827
+  }
+}

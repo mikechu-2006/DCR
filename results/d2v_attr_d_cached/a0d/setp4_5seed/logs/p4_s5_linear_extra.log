@@ -1,0 +1,6 @@
+/hpc2hdd/home/aiaa3111_l01_066/.conda/envs/DCR/bin/python scripts/step2_cm3p_rank.py --in data/processed/step1_mclean25_p4sets_cached_s5.parquet --content-path data/processed/chart_content_d2v_a0d-mclean.parquet --signal-table data/processed/rank_signals_1k.parquet --extra-signals msd_overall,sunny_star --val-frac 0 --seed 0 --threads 8 --name cm3p_linear_extra --out-signals results/d2v_attr_d_cached/a0d/setp4_5seed/p4/s5/signals/cm3p_linear_extra.parquet --out-json results/d2v_attr_d_cached/a0d/setp4_5seed/p4/s5/signals/cm3p_linear_extra.json --model linear_extra --lam 1e-3
+
+[data] maps=5,204 (content coverage 100.0% of step1 maps) train_rows=167,766 test_rows=75,930
+[pairs] train 661,028 (3,392,099 comparisons) | test 284,568 (1,059,358)
+[val] 10048 fit players / 0 val players; fit pairs 661,028
+[done] test_nll=0.59415 bits=0.1428 beta=0.886 -> cm3p_linear_extra.parquet / cm3p_linear_extra.json (81.7s)

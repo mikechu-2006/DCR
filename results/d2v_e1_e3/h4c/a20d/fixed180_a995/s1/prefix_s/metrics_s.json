@@ -1,0 +1,97 @@
+{
+ "mode": "s",
+ "args": {
+  "core_cache": "data/processed/h4c_a20d_core_states",
+  "prefix_cache": "data/processed/h4c_a20d_prefix_states",
+  "split_table": "data/processed/step1_h4c_fixed180_a995_split.parquet",
+  "mode": "s",
+  "w_d": "results/d2v_e1_e3/h4c/a20d/fixed180_a995/s1/w_e2.npy",
+  "delta": 0.035,
+  "lam": 0.001,
+  "fit_pairs": 2000000,
+  "max_outer": 6,
+  "polish_steps": 20,
+  "seed": 0,
+  "splits": "train,val,test",
+  "limit_charts": 0,
+  "out_dir": "results/d2v_e1_e3/h4c/a20d/fixed180_a995/s1/prefix_s"
+ },
+ "init_obj": 0.5652820253858277,
+ "w_norm": 2.4544480597132,
+ "hist": [
+  {
+   "outer": 0,
+   "loss": 0.5689063155149765,
+   "changed": 200131
+  },
+  {
+   "outer": 1,
+   "loss": 0.5573521987062575,
+   "changed": 147789
+  },
+  {
+   "outer": 2,
+   "loss": 0.555845610071829,
+   "changed": 85977
+  },
+  {
+   "outer": 3,
+   "loss": 0.5554855319917155,
+   "changed": 52243
+  },
+  {
+   "outer": 4,
+   "loss": 0.5553424395444806,
+   "changed": 49886
+  },
+  {
+   "outer": 5,
+   "loss": 0.5554570221542421,
+   "changed": 27019
+  },
+  {
+   "polish": 0.5550801306106965,
+   "nit": 20
+  }
+ ],
+ "scores": {
+  "val": {
+   "mean": {
+    "beta": 1.0515666503966639,
+    "pair_nll": 0.6046900578244132,
+    "n_pairs": 96097
+   },
+   "threshold": {
+    "beta": 0.9533197261436045,
+    "pair_nll": 0.582251969870382,
+    "n_pairs": 96097
+   }
+  },
+  "test": {
+   "mean": {
+    "beta": 1.0515666503966639,
+    "pair_nll": 0.5713993192181319,
+    "n_pairs": 838959
+   },
+   "threshold": {
+    "beta": 0.9533197261436045,
+    "pair_nll": 0.5552340882628681,
+    "n_pairs": 838959
+   }
+  }
+ },
+ "diag_val": {
+  "active_mass_frac": 0.08219337463378906,
+  "top_quantile_hit_frac": 0.9112910656888412,
+  "s_mean": 0.1857077251140164,
+  "s_pos_frac": 0.5073937624604552,
+  "s_sat_frac": 0.05943184348997395
+ },
+ "diag_test": {
+  "active_mass_frac": 0.07665976136922836,
+  "top_quantile_hit_frac": 0.9780062128688529,
+  "s_mean": 1.2239211072559801,
+  "s_pos_frac": 0.7104166455162891,
+  "s_sat_frac": 0.18845493954376097
+ }
+}

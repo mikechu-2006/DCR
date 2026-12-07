@@ -1,0 +1,12 @@
+/hpc2hdd/home/aiaa3111_l01_066/.conda/envs/DCR/bin/python scripts/step2_rank_eval.py --in data/processed/step1_mclean25_p4sets_cached_s5.parquet --signal-table results/d2v_attr_d_cached/a17d/setp4_5seed/p4/s5/signals.parquet --signals cm3p_linear,cm3p_linear_extra,sunny_star,daniel_star,star --split test --ceiling-fit all --common-maps --strict-pairs --folds 2 --bootstrap 0 --seed 0 --cache-dir data/processed/rank_eval_cache --out results/d2v_attr_d_cached/a17d/setp4_5seed/p4/s5/rank_eval.json
+
+/hpc2hdd/home/aiaa3111_l01_066/DCR/scripts/step2_rank_eval.py:192: Pandas4Warning: The copy keyword is deprecated and will be removed in a future version. Copy-on-Write is active in pandas since 3.0 which utilizes a lazy copy mechanism that defers copies until necessary. Use .copy() to make an eager copy if necessary.
+  sig["beatmap_id"] = sig["beatmap_id"].astype(step1["beatmap_id"].dtype, copy=False)
+[common-maps] 5,204 charts shared by 5 signals (signal table 5,204 -> 5,204 rows)
+[ceiling] fit b on all 468,646 rows / 5,204 charts; evaluate on test rows (75,930 rows)
+[    4.2s] cm3p_linear              nll=0.60545 ceil=0.53607 captured=0.5583 n=1,056,873/1,059,358 lw=+0.4525 macro=+0.4411 beta=0.6874
+[    8.2s] cm3p_linear_extra        nll=0.59103 ceil=0.53607 captured=0.6501 n=1,056,873/1,059,358 lw=+0.4986 macro=+0.4897 beta=0.8486
+[   12.2s] sunny_star               nll=0.61224 ceil=0.53607 captured=0.5151 n=1,056,873/1,059,358 lw=+0.5245 macro=+0.5223 beta=1.127
+[   16.2s] daniel_star              nll=0.62537 ceil=0.53607 captured=0.4315 n=1,056,873/1,059,358 lw=+0.4691 macro=+0.4594 beta=1.058
+[   20.2s] star                     nll=0.65638 ceil=0.53607 captured=0.2341 n=1,056,873/1,059,358 lw=+0.3396 macro=+0.3263 beta=0.6222
+wrote results/d2v_attr_d_cached/a17d/setp4_5seed/p4/s5/rank_eval.json (20.3s)

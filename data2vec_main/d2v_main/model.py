@@ -50,6 +50,33 @@ class ConvFeatureEncoder(nn.Module):
         return self.norm(x.transpose(1, 2))
 
 
+class PatchEmbed(nn.Module):
+    """Non-overlapping 2-frame patches -> Linear(2*C, dim) -> LayerNorm.
+
+    This is the convolution-free counterpart of ConvFeatureEncoder: it keeps the
+    same 50 Hz token rate (ceil(T/2) tokens), so the Transformer stack, the
+    sinusoidal positions and the validity mask are unchanged.  A 2-frame patch
+    is exactly the linear patchify of a ViT; no GELU is applied, because the
+    patch projection itself is linear and the a20d front-end already ends in a
+    LayerNorm (kept here so the only difference is the stem).
+    """
+
+    def __init__(self, in_channels: int = 20, dim: int = 512, patch: int = 2):
+        super().__init__()
+        self.in_channels = int(in_channels)
+        self.patch = int(patch)
+        self.proj = nn.Linear(self.in_channels * self.patch, dim)
+        self.norm = nn.LayerNorm(dim)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        b, c, t = x.shape
+        if t % self.patch:
+            x = F.pad(x, (0, self.patch - t % self.patch))
+            t = x.size(2)
+        x = x.transpose(1, 2).reshape(b, t // self.patch, c * self.patch)
+        return self.norm(self.proj(x))
+
+
 class TransformerStack(nn.Module):
     """Pre-norm Transformer; returns the final output and every layer output."""
 
@@ -66,17 +93,17 @@ class TransformerStack(nn.Module):
         self.norm = nn.LayerNorm(dim)
 
     def forward(self, x: torch.Tensor, key_padding_mask: torch.Tensor | None = None,
-                return_layers: bool = True):
+                return_layers: bool = True, src_mask: torch.Tensor | None = None):
         outs = []
         for layer in self.layers:
-            x = layer(x, src_key_padding_mask=key_padding_mask)
+            x = layer(x, src_key_padding_mask=key_padding_mask, src_mask=src_mask)
             if return_layers:
                 outs.append(x)
         return self.norm(x), outs
 
 
 class Data2VecModel(nn.Module):
-    def __init__(self, cfg: dict):
+    def __init__(self, cfg: dict, with_teacher: bool = True):
         super().__init__()
         m = cfg["model"]
         from .attributes import ChannelSpec
@@ -88,20 +115,47 @@ class Data2VecModel(nn.Module):
         self.dim = int(m["dim"])
         self.top_k = int(m["top_k"])
         self.loss_beta = float(m["loss_beta"])
-        self.conv = ConvFeatureEncoder(int(m["in_channels"]), int(m["conv_hidden"]), self.dim)
+        self.stem = str(m.get("stem", "conv"))
+        if self.stem == "conv":
+            self.conv = ConvFeatureEncoder(
+                int(m["in_channels"]), int(m["conv_hidden"]), self.dim)
+        elif self.stem in ("patch", "patch2"):
+            self.conv = PatchEmbed(int(m["in_channels"]), self.dim, 2)
+        else:
+            raise ValueError(f"unknown model.stem={self.stem!r}; use 'conv' or 'patch2'")
         self.pos = SinusoidalPositionalEncoding(self.dim, int(m["max_frames"]))
+        # Optional init control: reseed after the stem so that two arms with
+        # different stems still get the same Transformer/teacher/head init.
+        trunk_seed = m.get("trunk_init_seed")
+        if trunk_seed is not None:
+            torch.manual_seed(int(trunk_seed))
         self.student = TransformerStack(
             self.dim, int(m["layers"]), int(m["heads"]), int(m["ff_mult"]), float(m["dropout"]))
-        self.teacher = copy.deepcopy(self.student)
-        for p in self.teacher.parameters():
-            p.requires_grad_(False)
+        # The teacher copy consumes no RNG, so with_teacher=False yields exactly
+        # the same student / student_head / mask_emb initialisation.
+        self.teacher = copy.deepcopy(self.student) if with_teacher else None
+        if self.teacher is not None:
+            for p in self.teacher.parameters():
+                p.requires_grad_(False)
         self.student_head = nn.Linear(self.dim, self.dim)
         self.mask_emb = nn.Parameter(torch.randn(self.dim) * 0.02)
+        # Created lazily by enable_recon_head() so old checkpoints stay strict-loadable.
+        self.recon_head = None
 
     def train(self, mode: bool = True):
         super().train(mode)
-        self.teacher.eval()
+        if self.teacher is not None:
+            self.teacher.eval()
         return self
+
+    def reset_teacher(self) -> None:
+        """Re-copy the (possibly just loaded) student into the EMA teacher."""
+        if self.teacher is None:
+            raise RuntimeError("model was built with with_teacher=False")
+        self.teacher = copy.deepcopy(self.student)
+        for p in self.teacher.parameters():
+            p.requires_grad_(False)
+        self.teacher.eval()
 
     def _features(self, x: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
         f = self.conv(x)
@@ -113,15 +167,35 @@ class Data2VecModel(nn.Module):
         return f
 
     def forward_student(self, x: torch.Tensor, valid_mask: torch.Tensor,
-                        mask: torch.Tensor | None = None):
-        f = self._features(x, mask)
+                        mask: torch.Tensor | None = None,
+                        x_student: torch.Tensor | None = None):
+        # x_student overrides the conv input (pre-conv frame zeroing), while x
+        # stays the unmasked source of the prediction target.
+        f = self._features(x if x_student is None else x_student, mask)
         return self.student(f, key_padding_mask=~valid_mask)
 
     @torch.no_grad()
     def forward_teacher(self, x: torch.Tensor, valid_mask: torch.Tensor):
+        if self.teacher is None:
+            raise RuntimeError("model was built with with_teacher=False")
         self.teacher.eval()
         f = self._features(x, None)
         return self.teacher(f, key_padding_mask=~valid_mask)
+
+    def enable_recon_head(self, out_dim: int) -> "nn.Linear":
+        """RECON prediction head: 512 -> 2 * n_channels raw frame values."""
+        out_dim = int(out_dim)
+        if self.recon_head is None or self.recon_head.out_features != out_dim:
+            self.recon_head = nn.Linear(self.dim, out_dim)
+        return self.recon_head
+
+    def predict_recon(self, out: torch.Tensor, mask: torch.Tensor,
+                      n_channels: int):
+        """Predict the two frames of every masked token -> (N, 2, n_channels)."""
+        if self.recon_head is None:
+            raise RuntimeError("call enable_recon_head() first")
+        p = self.recon_head(out[mask])
+        return p.reshape(p.size(0), 2, int(n_channels))
 
     def target(self, layers: list[torch.Tensor], mask: torch.Tensor) -> torch.Tensor:
         k = min(self.top_k, len(layers))
@@ -138,8 +212,9 @@ class Data2VecModel(nn.Module):
         return {
             "conv": n(self.conv),
             "student": n(self.student),
-            "teacher": n(self.teacher),
+            "teacher": n(self.teacher) if self.teacher is not None else 0,
             "head": n(self.student_head),
+            "recon_head": n(self.recon_head) if self.recon_head is not None else 0,
             "total_trainable": sum(p.numel() for p in self.parameters() if p.requires_grad),
         }
 

@@ -22,6 +22,7 @@ scripts/step2_rank_eval.py on the written d_test.parquet.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -29,6 +30,7 @@ import os
 import random
 import sys
 import time
+from collections import Counter
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -42,6 +44,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "data2vec_main"))
 
+from d2v_main.attributes import ChannelSpec, build_attribute_window, parse_attributes  # noqa: E402
+from d2v_main.checkpoint import infer_in_channels, load_model_state_expanded  # noqa: E402
 from d2v_main.config import load_config  # noqa: E402
 from d2v_main.model import Data2VecModel  # noqa: E402
 from d2v_main.charts import ChartStore, build_window, parse_chart, window_starts  # noqa: E402
@@ -101,16 +105,26 @@ def atomic_torch_save(payload: dict, path: Path) -> None:
 
 # --------------------------------------------------------------------- data
 class ChartCache:
-    """Lazy .osu parse + window builder.  One process, one cache."""
+    """Lazy .osu parse + window builder.  One process, one cache.
+
+    spec is the ordered channel layout recovered from the checkpoint config.
+    With n_channels > 8 the base 8-channel piano roll is concatenated with
+    build_attribute_window (same contract as d2v_main/data.py), so training,
+    in-training export and score-only all see exactly the same frames.
+    """
 
     def __init__(self, store: ChartStore, frame_hz: int, window_frames: int,
-                 sigma_ms: float, min_valid: int):
+                 sigma_ms: float, min_valid: int,
+                 spec: ChannelSpec | None = None):
         self.store = store
         self.frame_hz = int(frame_hz)
         self.window_frames = int(window_frames)
         self.sigma_ms = float(sigma_ms)
         self.min_valid = int(min_valid)
+        self.spec = spec or ChannelSpec.base()
+        self.use_attributes = self.spec.n_channels > 8
         self._cache: dict[int, tuple] = {}
+        self._attr_cache: dict[int, object] = {}
 
     def get(self, cid: int):
         cid = int(cid)
@@ -124,13 +138,39 @@ class ChartCache:
             self._cache[cid] = hit
         return hit
 
+    def get_attrs(self, cid: int):
+        cid = int(cid)
+        hit = self._attr_cache.get(cid)
+        if hit is None:
+            try:
+                hit = parse_attributes(str(self.store.path(cid)), self.frame_hz)
+            except Exception:
+                hit = None
+            self._attr_cache[cid] = hit
+        return hit
+
     def build(self, cid: int, starts: list[int]):
         events, n_frames = self.get(cid)
+        attrs = self.get_attrs(cid) if self.use_attributes else None
+        attr_frames = max(0, self.spec.n_channels - 8)
         xs, valid = [], []
         for s in starts:
             s = max(0, int(s))
-            xs.append(build_window(events, s, self.window_frames,
-                                   self.frame_hz, self.sigma_ms))
+            window = build_window(events, s, self.window_frames,
+                                  self.frame_hz, self.sigma_ms)
+            if self.use_attributes:
+                if attrs is not None:
+                    block = build_attribute_window(
+                        attrs, s, self.window_frames, self.frame_hz,
+                        self.spec, self.sigma_ms)
+                else:
+                    block = np.zeros((attr_frames, self.window_frames), np.float32)
+                window = np.concatenate([window, block], axis=0)
+            if window.shape[0] != self.spec.n_channels:
+                raise RuntimeError(
+                    "chart %d: window has %d channels, spec expects %d"
+                    % (cid, window.shape[0], self.spec.n_channels))
+            xs.append(window)
             valid.append(max(0, min(self.window_frames, n_frames - s)))
         return np.stack(xs), np.asarray(valid, dtype=np.int64)
 
@@ -147,6 +187,35 @@ class ChartHead(nn.Module):
 
     def forward(self, z):
         return self.net(self.norm(z)).squeeze(-1)
+
+
+class LpHead(nn.Module):
+    """Per-window linear difficulty head + a learned global shift.
+
+    The chart score is the judgement-count-weighted Lp mean of
+    max(w^T u_w + b, 0).  b is a scalar parameter so the end-to-end model
+    can track the lower clamp edge as the encoder moves; the frozen probe
+    uses a fixed b = -min_train s instead.
+    """
+
+    def __init__(self, dim: int, power: float = 8.0, init_w=None,
+                 init_b: float = 0.0, eps: float = 0.0):
+        super().__init__()
+        self.w = nn.Parameter(torch.zeros(dim))
+        self.b = nn.Parameter(torch.tensor(float(init_b)))
+        self.power = float(power)
+        self.eps = float(eps)
+        if init_w is not None:
+            w = torch.as_tensor(init_w, dtype=torch.float32)
+            if w.numel() != dim:
+                raise SystemExit(
+                    f"init_lp_w has {w.numel()} dims, model dim={dim}")
+            with torch.no_grad():
+                self.w.copy_(w)
+
+    def forward(self, u, p, win_chart, nc):
+        return lp_chart_scores(u, p, win_chart, self.w, self.b,
+                               self.power, nc, self.eps)
 
 
 class EventHead(nn.Module):
@@ -209,26 +278,66 @@ def set_trainable(model: Data2VecModel, freeze: str, k: int) -> list[nn.Paramete
     return [p for p in model.parameters() if p.requires_grad]
 
 
-def load_encoder(args, device: torch.device) -> tuple[Data2VecModel, int]:
-    cfg = load_config(args.config)
+def resolve_cfg(args, ckpt: dict | None = None) -> dict:
+    """Prefer the checkpoint's own cfg (channels/architecture), else the YAML."""
+    if ckpt is not None and isinstance(ckpt.get("cfg"), dict):
+        cfg = copy.deepcopy(ckpt["cfg"])
+        source = "checkpoint"
+    else:
+        cfg = load_config(args.config)
+        source = "config"
     cfg["data"]["window_sec"] = float(args.window_sec)
     cfg["data"]["frame_hz"] = int(args.frame_hz)
     cfg["data"]["gaussian_sigma_ms"] = float(args.sigma_ms)
-    dim = int(cfg["model"]["dim"])
-    model = Data2VecModel(cfg)
-    if args.init == "d2v":
+    spec = ChannelSpec.from_config(cfg)
+    declared = int(cfg["model"]["in_channels"])
+    if declared != spec.n_channels:
+        raise SystemExit(
+            "cfg model.in_channels=%d but data.channels defines %d channels; "
+            "fix the config/checkpoint" % (declared, spec.n_channels))
+    print("[encoder] cfg source=%s channels=%d groups=%s"
+          % (source, spec.n_channels, ",".join(spec.groups)), flush=True)
+    return cfg
+
+
+def load_encoder(args, device: torch.device) -> tuple[Data2VecModel, int, ChannelSpec, dict]:
+    ckpt = None
+    if getattr(args, "init_backbone", None):
+        ckpt = torch.load(args.init_backbone, map_location="cpu", weights_only=False)
+    elif args.init == "d2v":
         if not args.ckpt:
             raise SystemExit("--init d2v requires --ckpt")
         ckpt = torch.load(args.ckpt, map_location="cpu", weights_only=False)
-        state = ckpt.get("model", ckpt)
-        missing, unexpected = model.load_state_dict(state, strict=False)
-        if missing or unexpected:
-            print(f"[encoder] load missing={missing} unexpected={unexpected}", flush=True)
+    cfg = resolve_cfg(args, ckpt)
+    spec = ChannelSpec.from_config(cfg)
+    dim = int(cfg["model"]["dim"])
+    model = Data2VecModel(cfg)
+    if getattr(args, "init_backbone", None):
+        from d2v_main.checkpoint import load_backbone_strict
+        info = load_backbone_strict(model, ckpt, with_mask_emb=False)
+        print("[encoder] backbone-only init from %s: %s"
+              % (args.init_backbone, info), flush=True)
+    elif ckpt is not None:
+        ck_in = infer_in_channels(ckpt)
+        expand = bool(getattr(args, "expand_channels", False))
+        if ck_in != spec.n_channels and not expand:
+            raise SystemExit(
+                "checkpoint has %d input channels but cfg expects %d; "
+                "pass --expand-channels to zero-init the new conv1 columns"
+                % (ck_in, spec.n_channels))
+        if ck_in > spec.n_channels and expand:
+            raise SystemExit(
+                "cannot shrink conv1 from %d to %d channels"
+                % (ck_in, spec.n_channels))
+        info = load_model_state_expanded(
+            model, ckpt, expand=expand or ck_in != spec.n_channels)
+        print("[encoder] ckpt channels old=%d new=%d expanded=%s"
+              % (info["old_in"], info["new_in"], info["expanded"]), flush=True)
     model.to(device)
     trainable = set_trainable(model, args.freeze, args.unfreeze_blocks)
     print(f"[encoder] init={args.init} freeze={args.freeze} k={args.unfreeze_blocks} "
           f"trainable={sum(p.numel() for p in trainable):,}", flush=True)
-    return model, dim
+    return model, dim, spec, cfg
 
 
 def make_optimizer(model: Data2VecModel, head: nn.Module, args):
@@ -243,7 +352,7 @@ def make_optimizer(model: Data2VecModel, head: nn.Module, args):
 
 
 def bt_loss(d: torch.Tensor, pi: torch.Tensor, pj: torch.Tensor,
-            y: torch.Tensor) -> torch.Tensor:
+            y: torch.Tensor, pair_weights: torch.Tensor | None = None) -> torch.Tensor:
     if pi.numel() == 0:
         return d.sum() * 0.0
     # Keep the logistic loss in FP32.  Under bf16 autocast, sigmoid(8) rounds
@@ -251,7 +360,43 @@ def bt_loss(d: torch.Tensor, pi: torch.Tensor, pj: torch.Tensor,
     # prediction direction is correct.
     logits = (d[pj] - d[pi]).float()
     target = y.to(dtype=logits.dtype)
+    if pair_weights is not None:
+        return F.binary_cross_entropy_with_logits(
+            logits, target, weight=pair_weights, reduction="sum")
     return F.binary_cross_entropy_with_logits(logits, target, reduction="mean")
+
+
+def gauss_loss(d: torch.Tensor, pi: torch.Tensor, pj: torch.Tensor,
+               dy: torch.Tensor, sy: float, beta: float) -> torch.Tensor:
+    if pi.numel() == 0:
+        return d.sum() * 0.0
+    r = (dy.float() - beta * (d[pj] - d[pi]).float()) / sy
+    return (r * r).mean()
+
+
+def huber_loss(d: torch.Tensor, pi: torch.Tensor, pj: torch.Tensor,
+               dy: torch.Tensor, sy: float, beta: float,
+               delta: float = 1.0) -> torch.Tensor:
+    if pi.numel() == 0:
+        return d.sum() * 0.0
+    r = (dy.float() - beta * (d[pj] - d[pi]).float()) / sy
+    a = r.abs()
+    return torch.where(a <= delta, 0.5 * r * r,
+                       delta * (a - 0.5 * delta)).mean()
+
+
+def lp_chart_scores(u, p, win_chart, w, b, power, nc, eps: float = 0.0):
+    """Judgement-count-weighted Lp mean of max(w^T u + b, 0)."""
+    s = (u @ w + b).float()
+    s = torch.clamp(s, min=max(0.0, float(eps)))
+    num = torch.zeros(nc, dtype=torch.float32, device=s.device)
+    den = torch.zeros(nc, dtype=torch.float32, device=s.device)
+    cnt = torch.zeros(nc, dtype=torch.float32, device=s.device)
+    num.index_add_(0, win_chart, p * s.pow(power))
+    den.index_add_(0, win_chart, p)
+    cnt.index_add_(0, win_chart, torch.ones_like(p))
+    den = torch.where(den > 0, den, cnt)
+    return (num / den.clamp_min(1e-9)).pow(1.0 / power)
 
 
 def pair_targets(rows: list[dict]) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -343,6 +488,36 @@ def sample_rows(players: dict[int, list[dict]], args, rng) -> list[dict]:
     return rows
 
 
+def window_note_counts(events, starts, window_frames: int) -> np.ndarray:
+    """Number of note judgements (note onsets) inside each window.
+
+    Chart pooling weights each window by how many judgements it contains, so a
+    16 s window in a dense section contributes more than a quiet one.  The
+    weight is a plain tensor multiply, so the same weighting is used in the
+    backward pass through the pooled chart vector.
+    """
+    starts = np.asarray(starts, dtype=np.int64)
+    if not events:
+        return np.zeros(len(starts), dtype=np.float32)
+    t = np.array([int(e.t) for e in events], dtype=np.int64)
+    t.sort()
+    lo = np.searchsorted(t, starts, side="left")
+    hi = np.searchsorted(t, starts + int(window_frames), side="left")
+    return (hi - lo).astype(np.float32)
+
+
+def record_pair_weights(rows: list[dict], left_rows: torch.Tensor,
+                        player_scales: dict[int, float]) -> torch.Tensor:
+    """Weight each sampled segment mean by its share of training records."""
+    sampled_players = {r["player"] for r in rows}
+    pair_players = [rows[i]["player"] for i in left_rows.tolist()]
+    pair_counts = Counter(pair_players)
+    return torch.tensor([
+        player_scales[p] / (len(sampled_players) * pair_counts[p])
+        for p in pair_players
+    ], dtype=torch.float32)
+
+
 def event_table(cache: ChartCache, cid: int, n_windows: int,
                 hold_event: str):
     events, n_frames = cache.get(cid)
@@ -387,10 +562,12 @@ def event_table(cache: ChartCache, cid: int, n_windows: int,
 def build_batch(rows: list[dict], cache: ChartCache, args, task: str,
                 rng, chart_sig: dict[int, np.ndarray] | None = None,
                 sig_map: dict[int, int] | None = None,
-                mean_map: dict[int, float] | None = None):
+                mean_map: dict[int, float] | None = None,
+                rank_player_scales: dict[int, float] | None = None):
     chart_ids = sorted({int(r["chart"]) for r in rows})
     cpos = {c: i for i, c in enumerate(chart_ids)}
     xs, valid, win_chart, offsets, n_windows = [], [], [], {}, {}
+    win_notes = []
     for c in chart_ids:
         events, n_frames = cache.get(c)
         if task == "judge":
@@ -408,19 +585,24 @@ def build_batch(rows: list[dict], cache: ChartCache, args, task: str,
         n_windows[c] = len(starts)
         xs.append(x); valid.append(v)
         win_chart.extend([cpos[c]] * len(starts))
+        win_notes.append(window_note_counts(events, starts, cache.window_frames))
     x = torch.from_numpy(np.concatenate(xs, axis=0))
     valid = torch.from_numpy(np.concatenate(valid, axis=0))
     win_chart = torch.tensor(win_chart, dtype=torch.long)
+    win_notes_t = torch.from_numpy(np.concatenate(win_notes)) if win_notes else torch.zeros(0)
 
     pi_row, pj_row, py = pair_targets(rows)
     row_chart = torch.tensor([cpos[int(r["chart"])] for r in rows],
                              dtype=torch.long)
+    loss = torch.tensor([float(r["loss"]) for r in rows], dtype=torch.float32)
     # pair_targets returns row indices; d is indexed by unique chart position.
     pi = row_chart[pi_row] if pi_row.numel() else pi_row
     pj = row_chart[pj_row] if pj_row.numel() else pj_row
     keep = pi != pj
     pi, pj, py = pi[keep], pj[keep], py[keep]
-    loss = torch.tensor([float(r["loss"]) for r in rows], dtype=torch.float32)
+    pair_delta = loss[pj_row[keep]] - loss[pi_row[keep]]
+    pair_weights = (record_pair_weights(rows, pi_row[keep], rank_player_scales)
+                    if rank_player_scales is not None else None)
     baseline = torch.tensor(np.stack([r["baseline"] for r in rows]),
                             dtype=torch.float32) if "baseline" in rows[0] else None
     skill = torch.tensor([float(r.get("skill", 0.0)) for r in rows],
@@ -473,9 +655,10 @@ def build_batch(rows: list[dict], cache: ChartCache, args, task: str,
                 tgt[cpos[c], :len(v)] = v[:k]
         sig = torch.from_numpy(tgt)
     return {
-        "x": x, "valid": valid, "win_chart": win_chart,
+        "x": x, "valid": valid, "win_chart": win_chart, "win_notes": win_notes_t,
         "chart_ids": chart_ids, "cpos": cpos,
-        "pair_i": pi, "pair_j": pj, "pair_y": py,
+        "pair_i": pi, "pair_j": pj, "pair_y": py, "pair_delta": pair_delta,
+        "pair_weights": pair_weights,
         "row_chart": row_chart, "row_loss": loss, "skill": skill,
         "baseline": baseline, "counts": counts, "n_total": n_total,
         "events": ev, "sig": sig, "n_rows": len(rows),
@@ -492,7 +675,7 @@ def to_device(batch: dict, device: torch.device) -> dict:
     return out
 
 
-def encode(model: Data2VecModel, head: ChartHead, batch: dict):
+def window_vectors(model: Data2VecModel, batch: dict):
     x = batch["x"]
     valid_in = batch["valid"]
     t_out = (x.size(2) + 1) // 2
@@ -504,14 +687,37 @@ def encode(model: Data2VecModel, head: ChartHead, batch: dict):
     out = torch.nan_to_num(out.float(), nan=0.0, posinf=1e4, neginf=-1e4)
     w = vm.float().unsqueeze(-1)
     win_vec = (out * w).sum(dim=1) / w.sum(dim=1).clamp_min(1.0)
-    n_charts = int(batch["win_chart"].max().item()) + 1 if batch["win_chart"].numel() else 1
-    vec = torch.zeros(n_charts, win_vec.size(1), device=x.device, dtype=win_vec.dtype)
-    den = torch.zeros(n_charts, device=x.device, dtype=win_vec.dtype)
-    vec.index_add_(0, batch["win_chart"], win_vec * valid_out[:, None].float())
-    den.index_add_(0, batch["win_chart"], valid_out.float())
-    vec = vec / den.clamp_min(1.0)[:, None]
-    z = F.normalize(vec, dim=-1)
-    d = head(z)
+    return out, vm, win_vec
+
+
+def encode(model: Data2VecModel, head, batch: dict):
+    out, vm, win_vec = window_vectors(model, batch)
+    n_charts = int(batch.get("n_charts",
+                                 int(batch["win_chart"].max().item()) + 1
+                                 if batch["win_chart"].numel() else 1))
+    # Mean-pooled chart vector is kept for the teacher aux head even when the
+    # difficulty score itself uses Lp pooling.
+    vec = torch.zeros(n_charts, win_vec.size(1), device=win_vec.device,
+                      dtype=win_vec.dtype)
+    den = torch.zeros(n_charts, device=win_vec.device, dtype=win_vec.dtype)
+    frame_w = vm.float().sum(1)
+    wt = batch.get("win_notes")
+    if wt is None or wt.numel() == 0:
+        wt = frame_w
+    else:
+        wt = wt.to(win_vec.device).float()
+    vec.index_add_(0, batch["win_chart"], win_vec * wt[:, None])
+    den.index_add_(0, batch["win_chart"], wt)
+    den_frames = torch.zeros_like(den)
+    den_frames.index_add_(0, batch["win_chart"], frame_w)
+    den = torch.where(den > 0, den, den_frames)
+    z = F.normalize(vec / den.clamp_min(1.0)[:, None], dim=-1)
+    if isinstance(head, LpHead):
+        u = F.normalize(win_vec.float(), dim=-1)
+        d = lp_chart_scores(u, wt, batch["win_chart"], head.w, head.b,
+                            head.power, n_charts, head.eps)
+    else:
+        d = head(z)
     return out, vm, d, z
 
 
@@ -678,7 +884,7 @@ def encode_charts(model, head, cache: ChartCache, chart_ids: list[int],
     with preserve_eval(model, head):
         for i in range(0, len(chart_ids), batch_charts):
             chunk = chart_ids[i:i + batch_charts]
-            xs, valid, wc = [], [], []
+            xs, valid, wc, wn = [], [], [], []
             for c in chunk:
                 events, n_frames = cache.get(c)
                 starts = window_starts(n_frames, cache.window_frames)
@@ -689,9 +895,11 @@ def encode_charts(model, head, cache: ChartCache, chart_ids: list[int],
                 x, v = cache.build(c, starts)
                 xs.append(x); valid.append(v)
                 wc.extend([len(xs) - 1] * len(starts))
+                wn.append(window_note_counts(events, starts, cache.window_frames))
             x = torch.from_numpy(np.concatenate(xs)).to(device)
             v = torch.from_numpy(np.concatenate(valid)).to(device)
             wc = torch.tensor(wc, dtype=torch.long, device=device)
+            wt = torch.from_numpy(np.concatenate(wn)).to(device).float()
             t_out = (x.size(2) + 1) // 2
             vo = (v + 1) // 2
             vm = torch.arange(t_out, device=device)[None, :] < vo[:, None]
@@ -699,12 +907,20 @@ def encode_charts(model, head, cache: ChartCache, chart_ids: list[int],
             f = torch.nan_to_num(f.float(), nan=0.0, posinf=1e4, neginf=-1e4)
             w = vm.float().unsqueeze(-1)
             wv = (f * w).sum(1) / w.sum(1).clamp_min(1.0)
-            vec = torch.zeros(len(chunk), wv.size(1), device=device)
-            den = torch.zeros(len(chunk), device=device)
-            vec.index_add_(0, wc, wv * vo[:, None].float())
-            den.index_add_(0, wc, vo.float())
-            z = F.normalize(vec / den.clamp_min(1.0)[:, None], dim=-1)
-            d = head(z).cpu().numpy()
+            if isinstance(head, LpHead):
+                u = F.normalize(wv.float(), dim=-1)
+                d = lp_chart_scores(u, wt, wc, head.w, head.b, head.power,
+                                    len(chunk), head.eps).cpu().numpy()
+            else:
+                vec = torch.zeros(len(chunk), wv.size(1), device=device)
+                den = torch.zeros(len(chunk), device=device)
+                vec.index_add_(0, wc, wv * wt[:, None])
+                den.index_add_(0, wc, wt)
+                den_frames = torch.zeros_like(den)
+                den_frames.index_add_(0, wc, vo.float())
+                den = torch.where(den > 0, den, den_frames)
+                z = F.normalize(vec / den.clamp_min(1.0)[:, None], dim=-1)
+                d = head(z).cpu().numpy()
             if not np.isfinite(d).all():
                 print(f"[encoder] non-finite eval d: {int((~np.isfinite(d)).sum())}/{len(d)}",
                       flush=True)
@@ -714,9 +930,10 @@ def encode_charts(model, head, cache: ChartCache, chart_ids: list[int],
     return out
 
 
-def val_nll(df: pd.DataFrame, dmap: dict[int, float]) -> float:
+def val_nll(df: pd.DataFrame, dmap: dict[int, float], weighting: str = "pair") -> float:
     rows = df[df.beatmap_id.isin(dmap.keys())]
     vals = []
+    n_records = 0
     for _, g in rows.groupby("player_id", sort=False):
         if len(g) < 2:
             continue
@@ -730,9 +947,16 @@ def val_nll(df: pd.DataFrame, dmap: dict[int, float]) -> float:
         ii, jj = np.triu_indices(b.size, 1)
         la, lb = loss[ii], loss[jj]
         y = np.where(la < lb, 1.0, np.where(la == lb, 0.5, 0.0))
+        if weighting == "record":
+            logits = d[jj] - d[ii]
+            vals.append(b.size * (np.logaddexp(0, logits) - y * logits).mean())
+            n_records += b.size
+            continue
         q = 1.0 / (1.0 + np.exp(-(d[jj] - d[ii])))
         q = np.clip(q, 1e-9, 1.0 - 1e-9)
         vals.append(-(y * np.log(q) + (1.0 - y) * np.log1p(-q)))
+    if weighting == "record":
+        return float(sum(vals) / n_records) if n_records else float("nan")
     return float(np.concatenate(vals).mean()) if vals else float("nan")
 
 
@@ -753,7 +977,7 @@ def _resolve_score_checkpoint(args) -> Path:
     return p
 
 
-def _eval_frame(args):
+def _eval_frame(args, spec: ChannelSpec | None = None):
     df = pd.read_parquet(args.split_table)
     if args.split_col not in df.columns:
         raise SystemExit(f"{args.split_table}: no {args.split_col} column")
@@ -773,7 +997,8 @@ def _eval_frame(args):
                 val = frame
     cache = ChartCache(store, args.frame_hz,
                        int(round(args.window_sec * args.frame_hz)),
-                       args.sigma_ms, int(round(args.min_valid_sec * args.frame_hz)))
+                       args.sigma_ms, int(round(args.min_valid_sec * args.frame_hz)),
+                       spec=spec)
     return test, val, cache
 
 
@@ -810,12 +1035,10 @@ def score_main(args) -> int:
                 "sigma_ms", "min_valid_sec"):
         if key in ck_args:
             setattr(args, key, ck_args[key])
-    cfg = load_config(args.config)
-    cfg["data"]["window_sec"] = float(args.window_sec)
-    cfg["data"]["frame_hz"] = int(args.frame_hz)
-    cfg["data"]["gaussian_sigma_ms"] = float(args.sigma_ms)
+    cfg = resolve_cfg(args, ck)
+    spec = ChannelSpec.from_config(cfg)
     model = Data2VecModel(cfg)
-    model.load_state_dict(ck["model"], strict=True)
+    load_model_state_expanded(model, ck, expand=False)
     if "head" not in ck:
         raise SystemExit(f"{ckpt}: missing head state")
     head = ChartHead(int(cfg["model"]["dim"]), args.hid, args.dropout)
@@ -826,38 +1049,49 @@ def score_main(args) -> int:
           f"step={ck.get('step')} pair_views={ck.get('pair_views')} "
           f"sha256={sha256_file(ckpt)[:16]}", flush=True)
 
-    test, val, cache = _eval_frame(args)
-    test_charts = sorted(test.beatmap_id.unique().tolist())
-    val_charts = sorted(val.beatmap_id.unique().tolist()) if not val.empty else []
+    want_test = args.score_splits in ("both", "test")
+    want_val = args.score_splits in ("both", "val")
+    test, val, cache = _eval_frame(args, spec)
+    test_charts = sorted(test.beatmap_id.unique().tolist()) if want_test else []
+    val_charts = (sorted(val.beatmap_id.unique().tolist())
+                  if (want_val and not val.empty) else [])
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     repeat = max(1, int(args.repeat_eval))
-    d_test = None
-    d_val = None
+    d_test = {} if want_test else None
+    d_val = {} if want_val else None
+    ref_frame = test if want_test else val
     max_diff = 0.0
     nll_first = nll_last = float("nan")
     for r in range(repeat):
-        cur_test = encode_charts(model, head, cache, test_charts, args, device,
-                                 batch_charts=args.eval_batch_charts)
+        cur_test = (encode_charts(model, head, cache, test_charts, args, device,
+                                  batch_charts=args.eval_batch_charts)
+                    if want_test else {})
         cur_val = (encode_charts(model, head, cache, val_charts, args, device,
                                  batch_charts=args.eval_batch_charts)
                    if val_charts else {})
-        if d_test is not None:
-            keys = sorted(set(d_test) & set(cur_test))
+        cur_ref = cur_test if want_test else cur_val
+        prev_ref = d_test if want_test else d_val
+        if prev_ref:
+            keys = sorted(set(prev_ref) & set(cur_ref))
             if keys:
-                max_diff = max(max_diff, max(abs(d_test[c] - cur_test[c]) for c in keys))
-            nll_last = val_nll(test, cur_test)
+                max_diff = max(max_diff, max(abs(prev_ref[c] - cur_ref[c]) for c in keys))
+            nll_last = val_nll(ref_frame, cur_ref, args.rank_weighting)
         else:
-            nll_first = val_nll(test, cur_test)
-        d_test, d_val = cur_test, cur_val
+            nll_first = val_nll(ref_frame, cur_ref, args.rank_weighting)
+        if want_test:
+            d_test = cur_test
+        if want_val:
+            d_val = cur_val
     for name, dmap in (("d_test", d_test), ("d_val", d_val)):
-        if dmap is not None:
+        if dmap:
             pd.DataFrame({"beatmap_id": list(dmap.keys()),
                           "d": list(dmap.values())}).to_parquet(
                 out_dir / f"{name}.parquet", index=False)
     if not np.isfinite(nll_last):
         nll_last = nll_first
-    coverage = _window_coverage(cache, test_charts, int(args.max_windows))
+    coverage = _window_coverage(cache, test_charts if want_test else val_charts,
+                                int(args.max_windows))
     coverage.to_parquet(out_dir / "window_coverage.parquet", index=False)
     out = {
         "checkpoint": str(ckpt),
@@ -866,6 +1100,8 @@ def score_main(args) -> int:
         "checkpoint_sha256": sha256_file(ckpt),
         "checkpoint_best_val": ck.get("best_val"),
         "task": args.task,
+        "n_channels": int(spec.n_channels),
+        "channel_groups": list(spec.groups),
         "split_table": str(args.split_table),
         "split_col": args.split_col,
         "max_windows": int(args.max_windows),
@@ -876,8 +1112,12 @@ def score_main(args) -> int:
         "coverage_mean": float(coverage.coverage.mean()),
         "repeat_eval": int(repeat),
         "repeat_max_abs_diff": float(max_diff),
-        "nll_test_first": float(nll_first),
-        "nll_test_last": float(nll_last),
+        "nll_ref_split": "test" if want_test else "val",
+        "nll_ref_first": float(nll_first),
+        "nll_ref_last": float(nll_last),
+        "nll_test_first": float(nll_first) if want_test else None,
+        "nll_test_last": float(nll_last) if want_test else None,
+        "rank_weighting": args.rank_weighting,
         "repeat_nll_diff": float(abs(nll_last - nll_first))
         if np.isfinite(nll_last) and np.isfinite(nll_first) else None,
         "git_rev": git_rev(ROOT),
@@ -895,12 +1135,102 @@ def score_main(args) -> int:
     return 0
 
 
+def load_lp_init(path, dim: int):
+    if not path:
+        return None
+    p = Path(path)
+    if p.suffix == ".json":
+        w = np.asarray(json.loads(p.read_text())["w"], dtype=np.float32)
+    else:
+        w = np.load(p).astype(np.float32)
+    if w.size != dim:
+        raise SystemExit(f"{p}: w has {w.size} dims, model dim={dim}")
+    return w
+
+
+def train_pair_delta_std(train_df: pd.DataFrame, group_col: str = "player_id") -> float:
+    s = ss = 0.0
+    n = 0
+    for _, g in train_df.groupby(group_col, sort=False):
+        loss = g["loss"].to_numpy(np.float64)
+        if loss.size < 2:
+            continue
+        ii, jj = np.triu_indices(loss.size, 1)
+        dy = loss[jj] - loss[ii]
+        s += float(dy.sum())
+        ss += float((dy * dy).sum())
+        n += int(dy.size)
+    if n == 0:
+        return 1.0
+    mean = s / n
+    var = max(ss / n - mean * mean, 0.0)
+    return float(np.sqrt(var)) if var > 0 else 1.0
+
+
+@torch.no_grad()
+def estimate_lp_head_stats(model, head, cache, players, args, rng, device,
+                           chart_sig, sig_map, mean_map, n_batches: int = 32):
+    """Initialise b = -min(s) and return std(d_B - d_A) on sampled train batches."""
+    was_model, was_head = model.training, head.training
+    model.eval(); head.eval()
+
+    def make_batch():
+        rows = sample_rows(players, args, rng)
+        b = build_batch(rows, cache, args, args.task, rng,
+                        chart_sig=chart_sig, sig_map=sig_map, mean_map=mean_map)
+        return to_device(b, device)
+
+    smin = None
+    for _ in range(n_batches):
+        b = make_batch()
+        _, _, wv = window_vectors(model, b)
+        s = F.normalize(wv.float(), dim=-1) @ head.w
+        cur = float(s.min())
+        smin = cur if smin is None else min(smin, cur)
+    head.b.data.fill_(-(smin if smin is not None else 0.0))
+    diffs = []
+    if args.loss in ("gauss", "huber"):
+        for _ in range(n_batches):
+            b = make_batch()
+            _, _, d, _ = encode(model, head, b)
+            if b["pair_i"].numel():
+                diffs.append((d[b["pair_j"]] - d[b["pair_i"]]).float().cpu())
+    model.train(was_model); head.train(was_head)
+    std = float(torch.cat(diffs).std()) if diffs else 1.0
+    return float(head.b.detach()), std
+
+
+@torch.no_grad()
+def estimate_mean_head_stats(model, head, cache, players, args, rng, device,
+                             chart_sig, sig_map, mean_map, n_batches: int = 32):
+    """std(d_B - d_A) for the mean-pool + ChartHead path at initialisation."""
+    was_model, was_head = model.training, head.training
+    model.eval(); head.eval()
+    diffs = []
+    for _ in range(n_batches):
+        rows = sample_rows(players, args, rng)
+        b = build_batch(rows, cache, args, args.task, rng,
+                        chart_sig=chart_sig, sig_map=sig_map, mean_map=mean_map)
+        b = to_device(b, device)
+        _, _, d, _ = encode(model, head, b)
+        if b["pair_i"].numel():
+            diffs.append((d[b["pair_j"]] - d[b["pair_i"]]).float().cpu())
+    model.train(was_model); head.train(was_head)
+    return float(torch.cat(diffs).std()) if diffs else 1.0
+
+
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--task", choices=["rank", "judge", "teacher"], required=True)
     ap.add_argument("--init", choices=["d2v", "random"], default="d2v")
     ap.add_argument("--ckpt", default=None)
+    ap.add_argument("--init-backbone", default=None,
+                    help="strict conv/student-only init (objective ablation)")
+    ap.add_argument("--head-seed", type=int, default=None,
+                    help="explicit ChartHead init seed shared by paired arms")
+    ap.add_argument("--skip-final-export", action="store_true",
+                    help="do not encode any split after training (score-only later)")
     ap.add_argument("--config", default="data2vec_main/configs/audio_style_base.yaml")
     ap.add_argument("--freeze", choices=["all", "topk", "none"], default="topk")
     ap.add_argument("--unfreeze-blocks", type=int, default=4)
@@ -915,6 +1245,25 @@ def parse_args(argv=None):
     ap.add_argument("--max-windows", type=int, default=24)
     ap.add_argument("--players-per-batch", type=int, default=4)
     ap.add_argument("--charts-per-player", type=int, default=6)
+    ap.add_argument("--rank-weighting", choices=["pair", "record"], default="pair",
+                    help="weight the rank objective by sampled comparisons or training records")
+    ap.add_argument("--pool", choices=["mean", "lp"], default="mean",
+                    help="chart aggregation: mean-pool + ChartHead (D) or Lp")
+    ap.add_argument("--lp-power", type=float, default=8.0)
+    ap.add_argument("--lp-eps", type=float, default=0.0,
+                    help="lower clamp for the per-window Lp score (0 = exact)")
+    ap.add_argument("--loss", choices=["bt", "gauss", "huber"], default="bt")
+    ap.add_argument("--huber-delta", type=float, default=1.0)
+    ap.add_argument("--init-lp-w", default=None,
+                    help="w.npy or fit.json from a p=1 LP fit")
+    ap.add_argument("--init-head-from-ckpt", default=None,
+                    help="load ChartHead (and SigHead) from this checkpoint")
+    ap.add_argument("--snapshot-views", default="",
+                    help="comma-separated cumulative pair-view snapshots")
+    ap.add_argument("--snapshot-eval", action="store_true",
+                    help="write d_val for each snapshot (no test access)")
+    ap.add_argument("--score-splits", choices=["both", "val", "test"],
+                    default="both", help="score-only: which split(s) to encode")
     ap.add_argument("--pair-views", type=int, default=2_000_000)
     ap.add_argument("--row-views", type=int, default=0)
     ap.add_argument("--max-steps", type=int, default=0)
@@ -961,6 +1310,16 @@ def parse_args(argv=None):
     ap.add_argument("--eval-batch-charts", type=int, default=8)
     ap.add_argument("--export-checkpoint", choices=["last", "best"], default="last",
                     help="which checkpoint to export after training")
+    # Attribute-channel / alignment / snapshot options
+    ap.add_argument("--expand-channels", action="store_true",
+                    help="zero-init extra conv1 input columns (8ch ckpt -> C channels)")
+    ap.add_argument("--align-aux-head", action="store_true",
+                    help="also build the scalar SigHead in rank arms so C/D RNG matches")
+    ap.add_argument("--snapshot-pair-views", type=int, default=0,
+                    help="save one atomic views_<N>.pt state snapshot when cumulative "
+                         "pair views first reach N (0 = off)")
+    ap.add_argument("--no-save-optimizer", action="store_true",
+                    help="omit optimizer state from last.pt (smaller checkpoints)")
     return ap.parse_args(argv)
 
 
@@ -1006,9 +1365,11 @@ def main(argv=None) -> int:
     if "label_ok" in test.columns:
         test = test[test.label_ok].copy()
 
+    model, dim, spec, cfg = load_encoder(args, device)
     cache = ChartCache(store, args.frame_hz,
                        int(round(args.window_sec * args.frame_hz)),
-                       args.sigma_ms, int(round(args.min_valid_sec * args.frame_hz)))
+                       args.sigma_ms, int(round(args.min_valid_sec * args.frame_hz)),
+                       spec=spec)
     if args.task == "judge":
         # The label-proportion loss sums over *all* notes.  A chart whose tail
         # falls outside max_windows would silently gather those notes into the
@@ -1052,6 +1413,18 @@ def main(argv=None) -> int:
             row["baseline"] = base[i]
             row["skill"] = float(skill[i])
         players.setdefault(p, []).append(row)
+
+    rank_player_scales = None
+    if args.rank_weighting == "record":
+        if args.charts_per_player < 2 or args.players_per_batch < 1:
+            raise SystemExit("record weighting needs >=2 charts per player and >=1 player per batch")
+        if train.duplicated(["player_id", "beatmap_id"]).any():
+            raise SystemExit("record weighting needs unique (player_id, beatmap_id) training records")
+        eligible_sizes = {p: len(rows) for p, rows in players.items() if len(rows) >= 2}
+        if not eligible_sizes:
+            raise SystemExit("no player has >=2 train charts")
+        mean_size = sum(eligible_sizes.values()) / len(eligible_sizes)
+        rank_player_scales = {p: n / mean_size for p, n in eligible_sizes.items()}
 
     class_weight = None
     single_idx = -1
@@ -1100,12 +1473,54 @@ def main(argv=None) -> int:
         print(f"[encoder] teacher signatures {len(sig)} dim={teacher_dim} aux={args.aux}",
               flush=True)
 
-    model, dim = load_encoder(args, device)
-    head = ChartHead(dim, args.hid, args.dropout).to(device)
+    args.teacher_dim = int(teacher_dim)
+    if args.head_seed is not None:
+        torch.manual_seed(int(args.head_seed))
+        print(f"[encoder] head-seed={int(args.head_seed)}", flush=True)
+    if args.pool == "lp":
+        init_w = load_lp_init(args.init_lp_w, dim)
+        head = LpHead(dim, power=args.lp_power, init_w=init_w,
+                      eps=args.lp_eps).to(device)
+        b_init, dd_std = estimate_lp_head_stats(
+            model, head, cache, players, args, rng, device,
+            chart_sig, sig_map, mean_map, n_batches=32)
+        sy = train_pair_delta_std(train)
+        beta_train = sy / dd_std if dd_std > 1e-12 else 1.0
+        print(f"[encoder] lp head b={b_init:.6f} sy={sy:.6f} "
+              f"std_dd={dd_std:.6f} beta_train={beta_train:.6f}", flush=True)
+    else:
+        head = ChartHead(dim, args.hid, args.dropout).to(device)
+        if args.init_head_from_ckpt:
+            ck_h = torch.load(args.init_head_from_ckpt, map_location="cpu",
+                              weights_only=False)
+            if "head" not in ck_h:
+                raise SystemExit(f"{args.init_head_from_ckpt}: no head state")
+            head.load_state_dict(ck_h["head"], strict=True)
+            print(f"[encoder] head init from {args.init_head_from_ckpt}", flush=True)
+        sy = train_pair_delta_std(train)
+        beta_train = float("nan")
+        if args.loss in ("gauss", "huber"):
+            dd_std = estimate_mean_head_stats(
+                model, head, cache, players, args, rng, device,
+                chart_sig, sig_map, mean_map, n_batches=32)
+            beta_train = sy / dd_std if dd_std > 1e-12 else 1.0
+            print(f"[encoder] mean head sy={sy:.6f} std_dd={dd_std:.6f} "
+                  f"beta_train={beta_train:.6f}", flush=True)
     event_head = EventHead(dim, args.hid_event, dropout=args.dropout).to(device) \
         if args.task == "judge" else None
+    # C vs D alignment: a rank-only run can still build the scalar aux head so
+    # that head init and torch dropout RNG are identical to the teacher arm.
+    if args.task == "rank" and args.align_aux_head:
+        teacher_dim = 1
     sig_head = SigHead(dim, teacher_dim, args.hid, args.dropout).to(device) \
-        if args.task == "teacher" else None
+        if (args.task == "teacher" or args.align_aux_head) else None
+    if args.init_head_from_ckpt and sig_head is not None:
+        ck_h = torch.load(args.init_head_from_ckpt, map_location="cpu",
+                          weights_only=False)
+        if ck_h.get("sig_head") is not None:
+            sig_head.load_state_dict(ck_h["sig_head"], strict=True)
+            print(f"[encoder] sig_head init from {args.init_head_from_ckpt}",
+                  flush=True)
     opt = make_optimizer(model, head, args)
     if event_head is not None:
         opt.add_param_group({"params": list(event_head.parameters()),
@@ -1123,6 +1538,10 @@ def main(argv=None) -> int:
     row_views = 0
     best_val = float("inf")
     best_step = -1
+    snap_views = [int(x) for x in str(args.snapshot_views).split(",") if x.strip()]
+    if not snap_views and args.snapshot_pair_views:
+        snap_views = [int(args.snapshot_pair_views)]
+    snap_idx = 0
     if args.resume:
         ck = torch.load(args.resume, map_location="cpu", weights_only=False)
         model.load_state_dict(ck["model"])
@@ -1139,6 +1558,8 @@ def main(argv=None) -> int:
         best_step = int(ck.get("best_step", -1))
         print(f"[encoder] resumed step={start_step} pair_views={pair_views}",
               flush=True)
+        while snap_idx < len(snap_views) and pair_views >= snap_views[snap_idx]:
+            snap_idx += 1
 
     if args.freeze == "all":
         model.eval()
@@ -1160,17 +1581,25 @@ def main(argv=None) -> int:
         payload = {
             "format_version": 2,
             "kind": kind,
+            "cfg": copy.deepcopy(cfg),
+            "channels": {"n_channels": spec.n_channels,
+                         "groups": list(spec.groups),
+                         "names": list(spec.names)},
             "model": snapshot_state(model),
             "head": snapshot_state(head),
             "event_head": snapshot_state(event_head) if event_head is not None else None,
             "sig_head": snapshot_state(sig_head) if sig_head is not None else None,
-            "opt": opt.state_dict() if kind == "last" else None,
+            "opt": opt.state_dict()
+            if (kind == "last" and not args.no_save_optimizer) else None,
             "step": step,
             "pair_views": pair_views,
             "row_views": row_views,
             "best_val": best_val,
             "best_step": best_step,
             "args": vars(args),
+            "objective": {"loss": args.loss, "pool": args.pool,
+                           "lp_power": float(args.lp_power),
+                           "sy": float(sy), "beta_train": float(beta_train)},
             "git_rev": git_rev(ROOT),
             "config_sha256": config_hash,
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -1235,11 +1664,20 @@ def main(argv=None) -> int:
         rows = sample_rows(players, args, rng)
         batch = build_batch(rows, cache, args, args.task, rng,
                             chart_sig=chart_sig, sig_map=sig_map,
-                            mean_map=mean_map)
+                            mean_map=mean_map, rank_player_scales=rank_player_scales)
         batch = to_device(batch, device)
         with torch.autocast("cuda", dtype=torch.bfloat16) if amp else torch.autocast("cpu", enabled=False):
             out, vm, d, z = encode(model, head, batch)
-            rank = bt_loss(d, batch["pair_i"], batch["pair_j"], batch["pair_y"])
+            if args.loss == "bt":
+                rank = bt_loss(d, batch["pair_i"], batch["pair_j"],
+                               batch["pair_y"], batch["pair_weights"])
+            elif args.loss == "gauss":
+                rank = gauss_loss(d, batch["pair_i"], batch["pair_j"],
+                                  batch["pair_delta"], sy, beta_train)
+            else:
+                rank = huber_loss(d, batch["pair_i"], batch["pair_j"],
+                                  batch["pair_delta"], sy, beta_train,
+                                  args.huber_delta)
             aux = d.sum() * 0.0
             if (args.task == "judge" and args.judge_weight > 0
                     and batch["events"] is not None and "win" in batch["events"]):
@@ -1284,6 +1722,25 @@ def main(argv=None) -> int:
         step += 1
         pair_views += int(batch["pair_i"].numel())
         row_views += int(batch["n_rows"])
+        while snap_idx < len(snap_views) and pair_views >= snap_views[snap_idx]:
+            tag = "views_%d" % int(snap_views[snap_idx])
+            rec = save_ckpt(tag)
+            print("[encoder] snapshot %s step=%d pair_views=%d"
+                  % (rec["path"], step, pair_views), flush=True)
+            if args.snapshot_eval:
+                dval = encode_charts(model, head, cache, val_charts, args, device,
+                                     batch_charts=args.eval_batch_charts)
+                pd.DataFrame({"beatmap_id": list(dval.keys()),
+                              "d": list(dval.values())}).to_parquet(
+                    out_dir / ("d_val_%s.parquet" % tag), index=False)
+                raw = val_nll(val, dval, args.rank_weighting)
+                rec["val_nll_raw"] = float(raw)
+                manifest[tag] = rec
+                manifest_path.write_text(json.dumps(manifest, indent=1,
+                                                   ensure_ascii=False) + "\n")
+                print("[encoder] snapshot %s val_nll_raw=%.6f" % (tag, raw),
+                      flush=True)
+            snap_idx += 1
         if step % args.log_every == 0:
             rec = {"step": step, "pair_views": pair_views, "row_views": row_views,
                    "loss": float(loss.detach().cpu()), "rank": float(rank.detach().cpu()),
@@ -1298,7 +1755,7 @@ def main(argv=None) -> int:
         if args.eval_every and step % args.eval_every == 0:
             dval = encode_charts(model, head, cache, val_charts, args, device,
                                  batch_charts=8)
-            vnll = val_nll(val, dval)
+            vnll = val_nll(val, dval, args.rank_weighting)
             print(f"[encoder] step={step} val_nll={vnll:.5f} pairs={pair_views}", flush=True)
             log_f.write(json.dumps({"step": step, "val_nll": vnll}) + "\n"); log_f.flush()
             if np.isfinite(vnll) and vnll < best_val - 1e-6:
@@ -1319,6 +1776,28 @@ def main(argv=None) -> int:
     save_ckpt("last")
     log_f.close()
     bad_log.close()
+    if args.skip_final_export:
+        metrics = {
+            "task": args.task, "aux": args.aux, "freeze": args.freeze,
+            "pool": args.pool, "loss": args.loss, "init": args.init,
+            "init_backbone": args.init_backbone, "head_seed": args.head_seed,
+            "steps": step, "pair_views": pair_views, "row_views": row_views,
+            "best_val_nll": best_val, "best_step": best_step,
+            "n_channels": int(spec.n_channels), "channel_groups": list(spec.groups),
+            "snapshot_views": snap_views,
+            "snapshots": {str(v): manifest.get("views_%d" % v) for v in snap_views},
+            "save_optimizer": not bool(args.no_save_optimizer),
+            "n_train_charts": len(train_charts), "n_val_charts": len(val_charts),
+            "n_test_charts": len(test_charts), "git_rev": git_rev(ROOT),
+            "elapsed_sec": round(time.time() - t0, 1),
+            "bad_batches": int(bad_batches), "bad_loss": int(bad_loss),
+            "bad_grad": int(bad_grad), "final_export_skipped": True,
+            "checkpoint_last": str(out_dir / "last.pt"),
+        }
+        (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=1,
+                                                        ensure_ascii=False) + "\n")
+        print("[encoder] skip-final-export: no split encoded", flush=True)
+        return 0
 
     export_path = out_dir / f"{args.export_checkpoint}.pt"
     if not export_path.exists():
@@ -1333,24 +1812,37 @@ def main(argv=None) -> int:
         sig_head.load_state_dict(ck["sig_head"])
     model.eval()
     head.eval()
+    want_test = args.score_splits in ("both", "test")
+    want_val = args.score_splits in ("both", "val")
     dtest = encode_charts(model, head, cache, test_charts, args, device,
-                          batch_charts=args.eval_batch_charts)
+                          batch_charts=args.eval_batch_charts) if want_test else {}
     dval = encode_charts(model, head, cache, val_charts, args, device,
-                         batch_charts=args.eval_batch_charts)
+                         batch_charts=args.eval_batch_charts) if want_val else {}
     events_qa = None
     if args.task == "judge":
         events_qa = eval_event_proportions(model, head, event_head, cache, val,
                                            train, orig_counts, group_col, args,
                                            device, out_dir)
     for name, dmap in (("d_test", dtest), ("d_val", dval)):
+        if not dmap:
+            continue
         pd.DataFrame({"beatmap_id": list(dmap.keys()),
                       "d": list(dmap.values())}).to_parquet(
             out_dir / f"{name}.parquet", index=False)
     metrics = {
         "task": args.task, "aux": args.aux, "freeze": args.freeze,
+        "pool": args.pool, "lp_power": float(args.lp_power),
+        "loss": args.loss, "sy": float(sy), "beta_train": float(beta_train),
         "init": args.init, "steps": step, "pair_views": pair_views,
         "row_views": row_views, "best_val_nll": best_val,
         "best_step": best_step,
+        "n_channels": int(spec.n_channels),
+        "channel_groups": list(spec.groups),
+        "align_aux_head": bool(args.align_aux_head),
+        "teacher_dim": int(args.teacher_dim),
+        "snapshot_views": snap_views,
+        "snapshots": {str(v): manifest.get("views_%d" % v) for v in snap_views},
+        "save_optimizer": not bool(args.no_save_optimizer),
         "n_train_charts": len(train_charts), "n_val_charts": len(val_charts),
         "n_test_charts": len(test_charts), "git_rev": git_rev(ROOT),
         "elapsed_sec": round(time.time() - t0, 1),

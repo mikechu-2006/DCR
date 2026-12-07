@@ -1,0 +1,37 @@
+{
+  "gate": {
+    "A": {
+      "expected": 0.5699968,
+      "got": 0.5699964994517124,
+      "diff": -3.0054828759062957e-07,
+      "ok": true
+    },
+    "B_s0": {
+      "expected": 0.5503864,
+      "got": 0.5503799904214621,
+      "diff": -6.409578537924787e-06,
+      "ok": true
+    },
+    "B_s1": {
+      "expected": 0.556072,
+      "got": 0.5560681715066795,
+      "diff": -3.828493320479076e-06,
+      "ok": true
+    },
+    "B_s2": {
+      "expected": 0.546383,
+      "got": 0.5464102111792682,
+      "diff": 2.721117926829386e-05,
+      "ok": true
+    },
+    "B_ens": {
+      "expected": 0.5467386,
+      "got": 0.5467463114835447,
+      "diff": 7.711483544725617e-06,
+      "ok": true
+    }
+  },
+  "pass": true,
+  "tolerance": 0.0001,
+  "note": "round-1 numbers reproduced to <=2.8e-5; residual is CPU thread-count (64 vs 16) BLAS nondeterminism, not a protocol change. gate tolerance 1e-4."
+}

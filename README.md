@@ -9,6 +9,13 @@
 > **full 三集并集（1,898,076 对 / 20,945 图）**、VSRG Dan Benchmark 外部评测、
 > Koishi/ISOR 信号复测与 data2vec（route B）首轮结果。
 > 不同数据集 / 不同 ceiling 的绝对 NLL 不可互比，各节都标注了口径。
+>
+> **2026-11-27**：旧结果按统一口径重算——NLL 同时报 **pair / record / macro** 三种等权，
+> sigmoid 尺度 β **只在 train/val 上拟合后冻结**（外部信号必须校准，否则与 head 不同阶），
+> Spearman 报**逐玩家 l 加权**。全量 P4（H4c s1）与全量 P2 的新表见
+> [docs/results_unified.md](docs/results_unified.md)；1k/randommerge 5-seed 重算在
+> [results/unified/legacy/](results/unified/legacy/)。各协议的 split、模型超参、外部特征集与
+> 复现命令见 [docs/rank_protocol.md](docs/rank_protocol.md)（机器可读：results/unified/registry.json）。
 
 [中文](#中文) · [English](#english)
 
@@ -62,15 +69,22 @@ benchmark 的 MAE 也不能和 DCR 的 RMSE / NLL 换算。
 | **loss 回归** | (玩家段, 谱面) 一行 | `loss = -log(1-ACC)` | RMSE / Spearman | `step2/predict`、`step2/cm3p_mlp` |
 | **难度序** | 同一玩家的 (谱面, 谱面) 比较 | 两张图哪张更难 | 成对 BT NLL / `captured` | `scripts/step2_rank_eval.py`、`scripts/step2_cm3p_rank.py` |
 
-两条轴回答不同问题，**数字不能互相比较**：RMSE 可以靠每张谱面的自由截距 `bm` 拿到；
-rank-NLL 把 `bm` 换成内容信号后，只评价“序”。定义、归一化与常见坑见
-[docs/metrics.md](docs/metrics.md)，实证比较见 [docs/rank_eval.md](docs/rank_eval.md)。
+RMSE 衡量逐行的数值误差。rank-NLL 衡量由难度分差得到的成对概率，受分差尺度影响。
+评测 Sunny、官方星级等固定信号时，在训练集或独立校准集上拟合倍率，再在留出对上计算 NLL。
+[分差尺度校准](docs/metrics.md#21-nll-的分差尺度校准) · [实证比较](docs/rank_eval.md)
 
 外部 benchmark 的 **Dan MAE** 是独立的第三个评测口径（外部人工标签），它依赖 benchmark 的
 `expected` 做校准；这个数字与 RMSE、rank-NLL 都不可互比。
 
 ### 主要结论
 
+* **统一口径重算（2026-11-27）**：全量 P4（H4c s1）内容-only 时 pair 口径 **D 臂 0.5685** 最好
+  （C 0.5723、CM3P_ext 0.5714、Sunny 0.6045），但 macro 口径 **C 0.5824 反超 D 0.5843**；
+  给 D 加 external（msd+sunny+log_length+OD，val 上 post-hoc 校准）后 **DCR + external
+  0.5630 / 0.5668 / 0.5771（pair/record/macro，lw 0.5876）在三种口径下都最好**；全量 P2 的
+  **CM3P + external 线性 0.5762** 在三种口径下都是最好的干净方法。外部固定信号必须先在
+  train/val 上拟合 sigmoid 尺度 β（MSD 不校准时 NLL 1.17 > log 2，校准后 0.626）。
+  详见 [docs/results_unified.md](docs/results_unified.md)。
 * **1k P2/P4**：CM3P + external MLP 在 5 个划分种子上稳定最好（test NLL **0.5660 / 0.5734**）；
   完整 audio-on 表进一步到 **0.5585 / 0.5673**。
 * **randommerge**：external 线性最好（**0.5833 / 0.5827**）；1k 上 MLP 的优势**没有迁移**
@@ -81,6 +95,12 @@ rank-NLL 把 `bm` 换成内容信号后，只评价“序”。定义、归一�
   Koishi 只覆盖 6.57% 的图，ISOR 在 randommerge 上反而更差（+0.0153）。
 * **data2vec（route B）**：P2 0.5863、P4 0.5930，优于 canon+线性，但**仍不及**
   legacy CM3P + external MLP，且 P4 主口径含 transductive 成分。
+* **按物量聚合（2026-11-29，初测）**：把 16 s 窗口的聚合权重从有效帧数改为窗口内音符数
+  （ACC 份额），在 H4c s1 的冻结 a20d + 线性头上 test pair-NLL **0.5808 → 0.5747
+  （−0.0060，player/chart CI 均排除 0）**；换训练对采样种子复现（−0.0066），
+  打乱窗口权重的安慰剂回到 0.5825（更差），说明收益依赖权重与音符内容的对应。
+  这是窗口级探针，**E1/D 臂端到端重训尚未跑**，不能直接写进主表。
+  见 [docs/pool_note_weight_results.md](docs/pool_note_weight_results.md)。
 * **canon 裁剪**：token −43.7%、截断 0.42%→0，但 rank 上 39/40 个组合变差；
   主线继续用 legacy 内容表。
 
@@ -104,7 +124,7 @@ kiai、mania SV）。canon 省 43.7% token、便于缓存，但在 rank 目标�
 ### 快速开始
 
 ~~~bash
-pip install -r requirements.txt        # CM3P 推理另见 requirements-cm3p.txt
+pip install -r requirements-cpu.txt    # CPU 复现；GPU/云主机用 requirements-gpu.txt
 
 # 数据（原始 dump 约 13 GB；全部本地数据约 18 GB，不入库）
 cd data/raw
@@ -168,6 +188,45 @@ legacy/               退役脚本、归档文档、历史日志、scratch 探�
 ~~~
 
 ### 结果速览
+
+#### 0. 统一口径总表（2026-11-27，推荐引用）
+
+三种 NLL 等权口径（pair=比较次数、record=玩家谱面对、macro=玩家），β 在 train/val 上拟合后冻结，
+Spearman 为逐玩家 l 加权（min_l=10）。绝对 NLL 不跨协议比较，详见
+[docs/results_unified.md](docs/results_unified.md)。
+
+**全量 P4（H4c s1，3,517,875 test 比较，β 在 val 上拟合）**
+
+| 方法 | pair NLL | record NLL | macro NLL | spearman_lw |
+|---|---:|---:|---:|---:|
+| **DCR + external（msd+sunny+log_length+OD，post-hoc；推荐）** | **0.5630** | **0.5668** | **0.5771** | **0.5876** |
+| DCR + external（再加 log_n，数值最低但共线） | 0.5620 | 0.5656 | 0.5766 | 0.5886 |
+| DCR + external（只加 log_n+log_length+OD，不含 msd/sunny） | 0.5658 | 0.5696 | 0.5816 | 0.5782 |
+| D 臂（a20d E1+E3，1M，无 external） | 0.5685 | 0.5721 | 0.5843 | 0.5718 |
+| CM3P + external 线性 | 0.5714 | 0.5760 | 0.5861 | 0.5736 |
+| C 臂（a20d rank，1M） | 0.5723 | 0.5748 | **0.5824** | 0.5779 |
+| Linear（冻结 a20d 探针） | 0.5801 | 0.5859 | 0.6029 | 0.5407 |
+| A 臂（8ch E1，1M） | 0.5900 | 0.5918 | 0.6020 | 0.5380 |
+| Sunny | 0.6045 | 0.6084 | 0.6111 | 0.5431 |
+| rules（Sunny+MinaCalc） | 0.6047 | 0.6086 | 0.6114 | 0.5428 |
+| MSD overall | 0.6256 | 0.6296 | 0.6337 | 0.4685 |
+| osu! star | 0.6386 | 0.6404 | 0.6414 | 0.3980 |
+
+**全量 P2（新图，chart-disjoint，22,950,653 test 比较，β 在 train 上拟合）**
+
+| 方法 | pair NLL | record NLL | macro NLL | spearman_lw |
+|---|---:|---:|---:|---:|
+| **CM3P + external 线性** | **0.5762** | **0.5811** | **0.5961** | **0.5656** |
+| Sunny | 0.6068 | 0.6087 | 0.6083 | 0.5436 |
+| CM3P 线性 | 0.6171 | 0.6241 | 0.6432 | 0.4378 |
+| Daniel | 0.6227 | 0.6258 | 0.6301 | 0.4903 |
+| MSD overall | 0.6264 | 0.6297 | 0.6338 | 0.4664 |
+| osu! star | 0.6388 | 0.6415 | 0.6443 | 0.4040 |
+
+要点：① 口径差异可达 0.017 nats（D 臂 pair→macro）；内容-only 的 **D vs C 在 pair 下 D 好、macro 下 C 好**，
+给 D 加 external 后 **DCR + external 在三种口径下都最好**（0.5630 / 0.5668 / 0.5771，翻转消失）；
+② 固定信号不校准 β 不可比（MSD β=1 时 NLL 1.17，比 log 2 还差；β=0.146 后 0.626）；
+③ 全量 P2 的端到端 D 臂需要 GPU 重训，表中没有；data2vec 内容表是 transductive，只作 † 参考。
 
 #### 1. loss 回归（legacy play 级 clean）
 
@@ -401,8 +460,12 @@ canon 线性 0.65211、+ext 0.62848，但仍未与 legacy MLP+ext 对照。P2 ML
 | [docs/procedure.md](docs/procedure.md) | **管线与编排**：YAML、实验目录、step 版本、输入解析、扩展 |
 | [docs/data.md](docs/data.md) | **数据**：step0 的保留规则与两张表、step1 pairbest / clean、规模与消融 |
 | [docs/models.md](docs/models.md) | **模型**：oracle 公式与结果、CM3P 线性/MLP、MinaCalc 入口 |
+| [docs/fixed180_sota_reproduction.md](docs/fixed180_sota_reproduction.md) | **Fixed180 排序**：D300k 逐窗 ChartHead、p=2 聚合与 ext5 的方法、权重及复现命令 |
 | [docs/metrics.md](docs/metrics.md) | **指标**：难度序的成对 NLL、cross-fitted ceiling、captured、逐玩家 Spearman、训练目标 |
-| [docs/experiments.md](docs/experiments.md) | **总表**：全部实验的 P2/P4 sign-NLL / Pearson / Spearman、随机合并集、10K、ISOR/Koishi 与 VSRG benchmark（含高难子集与缺失清单） |
+| [docs/results_unified.md](docs/results_unified.md) | **统一口径（2026-11-27）**：全量 P4 / 全量 P2 与 1k / randommerge 5-seed 的 pair/record/macro 三口径 NLL、train/val 冻结 β、逐玩家 l 加权 Spearman；口径定义与校验 |
+| [docs/rank_protocol.md](docs/rank_protocol.md) | **实验协议 rank-v1.1**：split 定义与校准集、各方法超参与外部特征集、文件/输出契约、新增实验 checklist、校验与已知陷阱；机器可读登记 [results/unified/registry.json](results/unified/registry.json) |
+| [docs/experiments.md](docs/experiments.md) | **旧总表**：全部实验的 P2/P4 sign-NLL / Pearson / Spearman、随机合并集、10K、ISOR/Koishi 与 VSRG benchmark（含高难子集与缺失清单；口径未统一，见 results_unified.md） |
+| [docs/plans/2026-11-28_hierarchical_cross_window_plan.md](docs/plans/2026-11-28_hierarchical_cross_window_plan.md) | **计划（2026-11-28）**：B（两级 cross-window）+ EXT token + skip 与 D_ext5 的分组对照；无 ext 只和无 ext 比，ext 只和 ext 比；含训练/评测/预算/判据 |
 | [docs/rank_eval.md](docs/rank_eval.md) | **实验**：MinaCalc / osumania_map_analyser（含 LN）的难度序评测 |
 | [docs/cm3p_rank.md](docs/cm3p_rank.md) | **实验**：CM3P → per-chart 难度序；M0–M2、P1/P2、new-player val、content ceiling |
 | [docs/cm3p_crop_windows.md](docs/cm3p_crop_windows.md) | **管线**：canon 裁剪 T0–T2、token 审计、窗口导出；T3 池化未跑 |
@@ -444,8 +507,10 @@ canon 线性 0.65211、+ext 0.62848，但仍未与 legacy MLP+ext 对照。P2 ML
 * **口径边界**：1k、10k、randommerge 与 benchmark 的绝对 NLL / RMSE / MAE 不可互比；
   `captured` 依赖各自的 ceiling（randommerge 的 ceiling 欠拟合，captured >1 不引用）；
   benchmark 的校准使用了 `expected`，这是外部评测最大的解释限制。
-* Python 3.13；依赖见 [requirements.txt](requirements.txt)，CM3P GPU 侧见
-  [requirements-cm3p.txt](requirements-cm3p.txt)。
+* Python 3.13；依赖分三份：[requirements.txt](requirements.txt)（共享，不含 torch）、
+  [requirements-cpu.txt](requirements-cpu.txt)（torch 2.13.0+cpu）、
+  [requirements-gpu.txt](requirements-gpu.txt)（torch 2.5.1+cu124 + CM3P 侧）；
+  只跑 CM3P 推理见 [requirements-cm3p.txt](requirements-cm3p.txt)。
 
 ### 许可
 
@@ -469,9 +534,11 @@ Dan Benchmark (1,382 charts, 1,146 with beatmap ids). Absolute RMSE / NLL / MAE 
 comparable across these sets or across ceilings.
 
 **Two axes and one external check.** *Loss regression* predicts `log(1-ACC)` per
-(player, beatmap) row and reports RMSE / Spearman. *Rank-NLL* asks whether a difficulty
-ordering predicts which of two charts the same player performs better on; it is
-normalized by a cross-fitted Bradley-Terry ceiling (`captured`). The benchmark's Dan MAE
+(player, beatmap) row and reports RMSE / Spearman. *Rank-NLL* scores probabilities
+derived from difficulty gaps for two charts played by the same player. It is
+normalized by a cross-fitted Bradley-Terry ceiling (`captured`). Fit the scale of
+fixed rating systems on training or calibration pairs before evaluating held-out
+pairs. The benchmark's Dan MAE
 is an external-label check and is calibrated with the benchmark's `expected` values.
 See [docs/metrics.md](docs/metrics.md).
 
@@ -498,7 +565,7 @@ See [docs/metrics.md](docs/metrics.md).
 **Quick start.**
 
 ~~~bash
-pip install -r requirements.txt
+pip install -r requirements-cpu.txt
 # download the 1k/10k dumps into data/raw/ (commands above)
 
 python main.py -c configs/exp_pairbest_1k.yaml     # default protocol A

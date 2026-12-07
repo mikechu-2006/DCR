@@ -1,0 +1,332 @@
+{
+  "meta": {
+    "split_table": "/home/mikechu/Documents/Projects/DCR/data/processed/step1_1k_pairbest_p2_s1.parquet",
+    "scores": "/home/mikechu/Documents/Projects/DCR/results/unified/legacy/scores/1k-audio-audio-p2-s1.parquet",
+    "calib_split": "train",
+    "test_split": "test",
+    "min_l": 10,
+    "calib_pairs": 2224891,
+    "calib_players": 1019,
+    "test_rows": 32971,
+    "test_ties": 7,
+    "test_pairs_all": 1122308,
+    "log2": 0.6931471805599453,
+    "common_charts": false,
+    "seed": 0,
+    "note": "beta is fitted on the calibration split under each convention and frozen for the test split; no test-set rescaling"
+  },
+  "methods": {
+    "cm3p_linear_extra": {
+      "coverage": {
+        "n_test_charts": 4582,
+        "n_scored_test_charts": 4577,
+        "n_test_records": 32850,
+        "n_test_players": 893,
+        "n_test_comparisons": 1122308
+      },
+      "pair": {
+        "nll": 0.5712771730167279,
+        "beta": 0.885055348221332,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5555658574035044,
+        "spearman_macro": 0.5387905967023644,
+        "spearman_fisher_l3": 0.5812322864459225,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.572593944967957
+      },
+      "record": {
+        "nll": 0.5788416860946524,
+        "beta": 0.8632274982705254,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5555658574035044,
+        "spearman_macro": 0.5387905967023644,
+        "spearman_fisher_l3": 0.5812322864459225,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.5803944039201124
+      },
+      "macro": {
+        "nll": 0.5853079473125979,
+        "beta": 0.879364023486473,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5555658574035044,
+        "spearman_macro": 0.5387905967023644,
+        "spearman_fisher_l3": 0.5812322864459225,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.5857720485775969
+      }
+    },
+    "cm3p_mlp_extra": {
+      "coverage": {
+        "n_test_charts": 4582,
+        "n_scored_test_charts": 4577,
+        "n_test_records": 32850,
+        "n_test_players": 893,
+        "n_test_comparisons": 1122308
+      },
+      "pair": {
+        "nll": 0.5608408480180967,
+        "beta": 0.8945891165959897,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5654288245122437,
+        "spearman_macro": 0.5475222677604529,
+        "spearman_fisher_l3": 0.5915265695598843,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.5620344520243873
+      },
+      "record": {
+        "nll": 0.5691286431268132,
+        "beta": 0.8694322625590066,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5654288245122437,
+        "spearman_macro": 0.5475222677604529,
+        "spearman_fisher_l3": 0.5915265695598843,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.5706190479494297
+      },
+      "macro": {
+        "nll": 0.5766314679379249,
+        "beta": 0.9063934336248028,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5654288245122437,
+        "spearman_macro": 0.5475222677604529,
+        "spearman_fisher_l3": 0.5915265695598843,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.5771013447430287
+      }
+    },
+    "cm3p_linear": {
+      "coverage": {
+        "n_test_charts": 4582,
+        "n_scored_test_charts": 4577,
+        "n_test_records": 32850,
+        "n_test_players": 893,
+        "n_test_comparisons": 1122308
+      },
+      "pair": {
+        "nll": 0.6056598790872866,
+        "beta": 0.7041947383254892,
+        "beta_at_bound": false,
+        "spearman_lw": 0.4684483086541597,
+        "spearman_macro": 0.4471104874405673,
+        "spearman_fisher_l3": 0.48719987393825026,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6156152661965144
+      },
+      "record": {
+        "nll": 0.6135683698966161,
+        "beta": 0.6798376072438111,
+        "beta_at_bound": false,
+        "spearman_lw": 0.4684483086541597,
+        "spearman_macro": 0.4471104874405673,
+        "spearman_fisher_l3": 0.48719987393825026,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6252145380787575
+      },
+      "macro": {
+        "nll": 0.6214776213452761,
+        "beta": 0.6791243695806994,
+        "beta_at_bound": false,
+        "spearman_lw": 0.4684483086541597,
+        "spearman_macro": 0.4471104874405673,
+        "spearman_fisher_l3": 0.48719987393825026,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6315957066320961
+      }
+    },
+    "cm3p_mlp_h64_L2": {
+      "coverage": {
+        "n_test_charts": 4582,
+        "n_scored_test_charts": 4577,
+        "n_test_records": 32850,
+        "n_test_players": 893,
+        "n_test_comparisons": 1122308
+      },
+      "pair": {
+        "nll": 0.596434352901228,
+        "beta": 0.7149375990064429,
+        "beta_at_bound": false,
+        "spearman_lw": 0.48487776137403993,
+        "spearman_macro": 0.46594149939856766,
+        "spearman_fisher_l3": 0.5032171123770293,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6061495485464983
+      },
+      "record": {
+        "nll": 0.6041845993148488,
+        "beta": 0.6899917784452451,
+        "beta_at_bound": false,
+        "spearman_lw": 0.48487776137403993,
+        "spearman_macro": 0.46594149939856766,
+        "spearman_fisher_l3": 0.5032171123770293,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6153119829424238
+      },
+      "macro": {
+        "nll": 0.6133854580284489,
+        "beta": 0.6868599644297144,
+        "beta_at_bound": false,
+        "spearman_lw": 0.48487776137403993,
+        "spearman_macro": 0.46594149939856766,
+        "spearman_fisher_l3": 0.5032171123770293,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6235065311937525
+      }
+    },
+    "sunny_star": {
+      "coverage": {
+        "n_test_charts": 4582,
+        "n_scored_test_charts": 4577,
+        "n_test_records": 32850,
+        "n_test_players": 893,
+        "n_test_comparisons": 1122308
+      },
+      "pair": {
+        "nll": 0.6311009223554588,
+        "beta": 0.5322527087444526,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5076536448297789,
+        "spearman_macro": 0.49897208759558337,
+        "spearman_fisher_l3": 0.5373621921294459,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6634036956569819
+      },
+      "record": {
+        "nll": 0.6354106148586053,
+        "beta": 0.5163469979591487,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5076536448297789,
+        "spearman_macro": 0.49897208759558337,
+        "spearman_fisher_l3": 0.5373621921294459,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6683691492563741
+      },
+      "macro": {
+        "nll": 0.6314082273018421,
+        "beta": 0.5330186533228769,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5076536448297789,
+        "spearman_macro": 0.49897208759558337,
+        "spearman_fisher_l3": 0.5373621921294459,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6531582369690595
+      }
+    },
+    "daniel_star": {
+      "coverage": {
+        "n_test_charts": 4582,
+        "n_scored_test_charts": 4577,
+        "n_test_records": 32850,
+        "n_test_players": 893,
+        "n_test_comparisons": 1122308
+      },
+      "pair": {
+        "nll": 0.6308001366412671,
+        "beta": 0.4809264584262747,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5024381272175816,
+        "spearman_macro": 0.49567232076166906,
+        "spearman_fisher_l3": 0.5295755928482091,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6763601040178139
+      },
+      "record": {
+        "nll": 0.6338935233922495,
+        "beta": 0.47391416119003366,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5024381272175816,
+        "spearman_macro": 0.49567232076166906,
+        "spearman_fisher_l3": 0.5295755928482091,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6785011278940981
+      },
+      "macro": {
+        "nll": 0.6290620706197866,
+        "beta": 0.4946363000726826,
+        "beta_at_bound": false,
+        "spearman_lw": 0.5024381272175816,
+        "spearman_macro": 0.49567232076166906,
+        "spearman_fisher_l3": 0.5295755928482091,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.6594503809651482
+      }
+    },
+    "star": {
+      "coverage": {
+        "n_test_charts": 4582,
+        "n_scored_test_charts": 4577,
+        "n_test_records": 32850,
+        "n_test_players": 893,
+        "n_test_comparisons": 1122308
+      },
+      "pair": {
+        "nll": 0.6610154425250208,
+        "beta": 0.331361345612855,
+        "beta_at_bound": false,
+        "spearman_lw": 0.3222765451807289,
+        "spearman_macro": 0.31290521158578116,
+        "spearman_fisher_l3": 0.337280440380847,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.7514113685202666
+      },
+      "record": {
+        "nll": 0.6633925015216401,
+        "beta": 0.31613204429233116,
+        "beta_at_bound": false,
+        "spearman_lw": 0.3222765451807289,
+        "spearman_macro": 0.31290521158578116,
+        "spearman_fisher_l3": 0.337280440380847,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.7575275976385972
+      },
+      "macro": {
+        "nll": 0.659316668493645,
+        "beta": 0.32996084056828906,
+        "beta_at_bound": false,
+        "spearman_lw": 0.3222765451807289,
+        "spearman_macro": 0.31290521158578116,
+        "spearman_fisher_l3": 0.337280440380847,
+        "n_players_spearman": 679,
+        "nll_beta1": 0.7355794610185625
+      }
+    },
+    "msd_overall": {
+      "coverage": {
+        "n_test_charts": 4582,
+        "n_scored_test_charts": 4577,
+        "n_test_records": 32850,
+        "n_test_players": 893,
+        "n_test_comparisons": 1122308
+      },
+      "pair": {
+        "nll": 0.6386560270800861,
+        "beta": 0.1238329008468709,
+        "beta_at_bound": false,
+        "spearman_lw": 0.45209549060382853,
+        "spearman_macro": 0.44165321338853114,
+        "spearman_fisher_l3": 0.47569608851323203,
+        "n_players_spearman": 679,
+        "nll_beta1": 1.4266291671731728
+      },
+      "record": {
+        "nll": 0.6418425046573022,
+        "beta": 0.12095320166284179,
+        "beta_at_bound": false,
+        "spearman_lw": 0.45209549060382853,
+        "spearman_macro": 0.44165321338853114,
+        "spearman_fisher_l3": 0.47569608851323203,
+        "n_players_spearman": 679,
+        "nll_beta1": 1.4200241086994387
+      },
+      "macro": {
+        "nll": 0.6372493442658453,
+        "beta": 0.12432105231091589,
+        "beta_at_bound": false,
+        "spearman_lw": 0.45209549060382853,
+        "spearman_macro": 0.44165321338853114,
+        "spearman_fisher_l3": 0.47569608851323203,
+        "n_players_spearman": 679,
+        "nll_beta1": 1.3046675909575725
+      }
+    }
+  }
+}

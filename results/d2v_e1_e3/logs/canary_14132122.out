@@ -1,0 +1,86 @@
+[encoder] train 546176 val 55264 test 136670 charts train=13575 test=1362
+[encoder] cfg source=checkpoint channels=19 groups=base,release,tempo,sv
+[encoder] ckpt channels old=19 new=19 expanded=False
+[encoder] init=d2v freeze=topk k=4 trainable=12,610,560
+[encoder] teacher signatures 13651 dim=1 aux=mean
+[encoder] snapshot runs/d2v_e1_e3/canary/views_2.pt step=1 pair_views=2
+[encoder] step=1 pairs=2 rows=4 loss=2.6785 rank=0.7032 aux=1.9753 gn=12.22 5s
+[encoder] step=2 pairs=4 rows=8 loss=7.3664 rank=0.4997 aux=6.8666 gn=49.65 5s
+[encoder] step=3 pairs=6 rows=12 loss=1.6116 rank=1.4089 aux=0.2027 gn=7.88 6s
+{
+ "task": "teacher",
+ "aux": "mean",
+ "freeze": "topk",
+ "init": "d2v",
+ "steps": 3,
+ "pair_views": 6,
+ "row_views": 12,
+ "best_val_nll": Infinity,
+ "best_step": -1,
+ "n_channels": 19,
+ "channel_groups": [
+  "base",
+  "release",
+  "tempo",
+  "sv"
+ ],
+ "align_aux_head": true,
+ "teacher_dim": 1,
+ "snapshot_pair_views": 2,
+ "snapshot": {
+  "path": "runs/d2v_e1_e3/canary/views_2.pt",
+  "step": 1,
+  "pair_views": 2,
+  "val_nll": null,
+  "sha256": "272a5c20431dedb9f7a91b512e289fac50669adc50953e6a22bb76a90e177343"
+ },
+ "save_optimizer": false,
+ "n_train_charts": 13575,
+ "n_val_charts": 1534,
+ "n_test_charts": 1362,
+ "git_rev": "0158f9c",
+ "elapsed_sec": 464.4,
+ "bad_batches": 0,
+ "bad_loss": 0,
+ "bad_grad": 0,
+ "checkpoint_export": "runs/d2v_e1_e3/canary/last.pt",
+ "checkpoint_export_sha256": "32cdd2053e4a89e31122c8c098d11ca85714dcef18bfc3809b668449f63dfc1c",
+ "checkpoint_best": null,
+ "checkpoint_last": "runs/d2v_e1_e3/canary/last.pt",
+ "eval_max_windows": 24,
+ "eval_batch_charts": 8,
+ "events_qa": null
+}
+[encoder] cfg source=checkpoint channels=19 groups=base,release,tempo,sv
+[score] checkpoint=runs/d2v_e1_e3/canary/views_2.pt kind=views_2 step=1 pair_views=2 sha256=272a5c20431dedb9
+{
+ "checkpoint": "runs/d2v_e1_e3/canary/views_2.pt",
+ "checkpoint_kind": "views_2",
+ "checkpoint_step": 1,
+ "checkpoint_sha256": "272a5c20431dedb9f7a91b512e289fac50669adc50953e6a22bb76a90e177343",
+ "checkpoint_best_val": Infinity,
+ "task": "rank",
+ "n_channels": 19,
+ "channel_groups": [
+  "base",
+  "release",
+  "tempo",
+  "sv"
+ ],
+ "split_table": "data/processed/step1_h4c_s1.parquet",
+ "split_col": "split",
+ "max_windows": 24,
+ "n_test_charts": 1362,
+ "n_val_charts": 1534,
+ "n_windows_all": 16127,
+ "n_windows_used": 15729,
+ "coverage_mean": 0.9936311626410645,
+ "repeat_eval": 2,
+ "repeat_max_abs_diff": 0.0,
+ "nll_test_first": 0.7233007745924509,
+ "nll_test_last": 0.7233007745924509,
+ "repeat_nll_diff": 0.0,
+ "git_rev": "0158f9c",
+ "config_sha256": "fc5a75068c506ae4aafb3fa6f6874144c1ad4b389a7042fde6433f8fc7b51830"
+}
+[03:12:31] CANARY_DONE

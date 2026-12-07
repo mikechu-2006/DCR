@@ -21,20 +21,26 @@ index 9a09936..37f6c06 100644
          etternaVersion: "0.72.3",
          companellaEtternaVersion: "0.74.0",
 diff --git a/ManiaMapAnalyser by Leo_Black/index.html b/ManiaMapAnalyser by Leo_Black/index.html
-index f838b6e..dd6d085 100644
 --- a/ManiaMapAnalyser by Leo_Black/index.html	
 +++ b/ManiaMapAnalyser by Leo_Black/index.html	
-@@ -35,6 +35,10 @@
-                 <div class="star-right">
-                     <div class="top-right-capsule" id="rework-right-capsule" hidden>-</div>
-                     <div class="star-subtitle" id="rework-diff">-</div>
-+                    <div id="reform-rating" aria-live="polite" hidden>
-+                        <div id="reform-value"></div>
-+                        <button id="reform-calculate" type="button" hidden>计算难度</button>
+@@ -9,0 +10 @@
++    <link rel="stylesheet" href="js/reform/card.css">
+@@ -65,0 +67,15 @@
++            <section id="reform-rating" aria-labelledby="reform-title" hidden>
++                <div class="reform-copy">
++                    <h2 id="reform-title"></h2>
++                    <p id="reform-value" role="status"></p>
++                </div>
++                <div class="reform-actions">
++                    <div class="reform-trigger" id="reform-trigger" hidden>
++                        <button id="reform-calculate" type="button" aria-keyshortcuts="Alt+C"
++                            aria-describedby="reform-value">Calculate difficulty</button>
++                        <kbd title="When this page has keyboard focus">Alt+C</kbd>
 +                    </div>
-                     <div class="star-graph-wrap" id="rework-diff-graph-wrap" hidden>
-                         <svg id="rework-diff-graph" class="star-graph" viewBox="0 0 260 86" preserveAspectRatio="none" aria-label="Difficulty graph" role="img">
-                             <defs>
++                    <a id="reform-control-link" target="_blank" rel="noopener" hidden>Browser controls ↗</a>
++                </div>
++            </section>
++
 diff --git a/ManiaMapAnalyser by Leo_Black/js/app/analysis.js b/ManiaMapAnalyser by Leo_Black/js/app/analysis.js
 index 070b06b..b0337f5 100644
 --- a/ManiaMapAnalyser by Leo_Black/js/app/analysis.js	
@@ -398,7 +404,7 @@ diff --git a/ManiaMapAnalyser by Leo_Black/styles/main.css b/ManiaMapAnalyser by
 index 7f2f0e7..ab323fb 100644
 --- a/ManiaMapAnalyser by Leo_Black/styles/main.css	
 +++ b/ManiaMapAnalyser by Leo_Black/styles/main.css	
-@@ -10,3 +10,29 @@
+@@ -10,3 +10,11 @@
  @import "./responsive.css";
  @import "./theme.css";
  @import "./osu-font.css";
@@ -410,21 +416,11 @@ index 7f2f0e7..ab323fb 100644
 +#rework-star.reform-capsule.has-unit::after {
 +    right: -8px;
 +}
-+#reform-rating {
-+    text-align: right;
-+    color: inherit;
-+    font-size: 0.8rem;
-+}
-+#reform-calculate {
-+    margin-top: 0.2rem;
-+    padding: 0.15rem 0.5rem;
-+    border: 1px solid currentColor;
-+    border-radius: 0.35rem;
-+    background: transparent;
-+    color: inherit;
-+    cursor: pointer;
-+}
-+#reform-calculate:disabled {
-+    opacity: 0.65;
-+    cursor: wait;
-+}
+diff --git a/ManiaMapAnalyser by Leo_Black/js/app/hud.js b/ManiaMapAnalyser by Leo_Black/js/app/hud.js
+--- "a/ManiaMapAnalyser by Leo_Black/js/app/hud.js"
++++ "b/ManiaMapAnalyser by Leo_Black/js/app/hud.js"
+@@ -0,0 +1 @@
++import { isReformControls } from "../reform/card.js";
+@@ -356 +357 @@
+-    if (hasActiveErrorOrNotice()) {
++    if (isReformControls || hasActiveErrorOrNotice()) {

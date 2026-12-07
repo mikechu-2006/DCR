@@ -1,0 +1,99 @@
+/* The loading and error layer displays status only. */
+#card-overlay {
+    pointer-events: none;
+}
+
+#reform-rating {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    margin: 10px 0 2px;
+    padding: 12px 14px;
+    border: 1px solid #344363;
+    border-left: 3px solid #8eb9ff;
+    border-radius: 10px;
+    color: #f3f6ff;
+    background: #171f32;
+}
+
+#reform-rating[data-state="error"] {
+    border-left-color: #ffae96;
+}
+
+.reform-copy {
+    flex: 1 1 185px;
+    min-width: 0;
+}
+
+#reform-title {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+#reform-value {
+    margin-top: 4px;
+    color: #c6d1e8;
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.reform-actions {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+}
+
+.reform-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.reform-trigger kbd {
+    padding: 2px 5px;
+    border: 1px solid #50617e;
+    border-radius: 4px;
+    color: #dbe7ff;
+    font-size: 12px;
+}
+
+#reform-calculate {
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: #b9d5ff;
+    color: #122139;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#reform-calculate:hover:not(:disabled) {
+    background: #e0ecff;
+}
+
+#reform-calculate:disabled {
+    background: #303e57;
+    color: #e2e9f6;
+    cursor: wait;
+}
+
+#reform-control-link {
+    color: #c1dbff;
+    font-size: 12px;
+    text-underline-offset: 2px;
+}
+
+#reform-calculate:focus-visible,
+#reform-control-link:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}

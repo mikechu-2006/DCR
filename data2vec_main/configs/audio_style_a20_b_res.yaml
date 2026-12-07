@@ -1,0 +1,75 @@
+# a20d backbone + MEAN-ANCHORED cross-window Transformer (arm B_res).
+# Level 1 is the 20-channel / 100 Hz / 16 s audio-style encoder below, initialised
+# from the a20d pretraining checkpoint and fine-tuned with --freeze topk
+# --unfreeze-blocks 4 (same as C/D).  Level 2 is the window-level Transformer
+# (data2vec_main/d2v_main/cross_window.py): the chart vector is its [CLS] output
+# instead of the valid-frame-weighted mean of the window vectors.
+#
+# scripts/precompute_window_vectors.py also uses this file: --level1 frozen runs
+# the same level 1 and caches the window vectors for the B0 pilot.
+
+seed: 0
+
+data:
+  osu_dir: data/osu_cache
+  ids_file: null
+  window_sec: 16.0
+  frame_hz: 100
+  gaussian_sigma_ms: 8.0
+  min_valid_sec: 1.0
+  channels:
+    version: attr_v1
+    groups:
+      release: {}
+      tempo:
+        bpm: true
+        beat_phase: sin_cos
+        bar_phase: sin_cos
+      sv:
+        level: true
+        change_pulse: true
+      kiai: {}
+
+model:
+  in_channels: 20
+  conv_hidden: 256
+  dim: 512
+  layers: 12
+  heads: 8
+  ff_mult: 4
+  dropout: 0.1
+  top_k: 6
+  mask_prob: 0.065
+  mask_length: 10
+  loss_beta: 1.0
+  max_frames: 4096
+
+train:
+  batch_size: 16
+  lr: 1.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  epochs: 20
+  grad_clip: 1.0
+  ema_start: 0.999
+  ema_end: 0.9999
+  ema_anneal_steps: 30000
+  ema_fp32: true
+  log_every: 50
+  save_every: 2000
+  num_workers: 4
+  amp: true
+  device: auto
+# ---- level 2 (cross-window) --------------------------------------------------
+cross_window:
+  layers: 2
+  heads: 8
+  ff_mult: 4
+  dropout: 0.1
+  max_windows: 24      # one positional slot per 16 s window, == the eval cap
+  ext: none            # B: content only
+  ext_indicator: true  # only used when ext is token
+  # residual: false -> chart = [CLS] (the plan's B).  residual: true is the
+  # mean-anchored variant; it is a separate config (audio_style_a20_b_res_res.yaml)
+  # because the B0 pilot measured it WORSE than the plain [CLS] at 1M views.
+  residual: true

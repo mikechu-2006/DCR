@@ -1,0 +1,16 @@
+{
+ "views_2": {
+  "path": "runs/d2v_e1_e3/canary/views_2.pt",
+  "step": 1,
+  "pair_views": 2,
+  "val_nll": null,
+  "sha256": "272a5c20431dedb9f7a91b512e289fac50669adc50953e6a22bb76a90e177343"
+ },
+ "last": {
+  "path": "runs/d2v_e1_e3/canary/last.pt",
+  "step": 3,
+  "pair_views": 6,
+  "val_nll": null,
+  "sha256": "32cdd2053e4a89e31122c8c098d11ca85714dcef18bfc3809b668449f63dfc1c"
+ }
+}

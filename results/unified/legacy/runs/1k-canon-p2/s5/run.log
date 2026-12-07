@@ -1,0 +1,14 @@
+$ /home/mikechu/anaconda3/bin/python /home/mikechu/Documents/Projects/DCR/scripts/rank_metric_suite.py --split-table /home/mikechu/Documents/Projects/DCR/data/processed/step1_1k_pairbest_p2_s5.parquet --calib-split train --test-split test --scores /home/mikechu/Documents/Projects/DCR/results/unified/legacy/scores/1k-canon-p2-s5.parquet --out /home/mikechu/Documents/Projects/DCR/results/unified/legacy/runs/1k-canon-p2/s5/metrics.json --out-csv /home/mikechu/Documents/Projects/DCR/results/unified/legacy/runs/1k-canon-p2/s5/metrics.csv --calib-pairs 5000000
+
+OMP: Warning #179: Function Can't set size of SHM failed:
+[suite] calibration=train rows=76,832 test=test rows=32,874
+[suite] calibration comparisons used: 2,213,777 (players 1,018)
+[suite] wrote /home/mikechu/Documents/Projects/DCR/results/unified/legacy/runs/1k-canon-p2/s5/metrics.json
+  cm3p_linear_extra        pair=0.59774 record=0.60580 macro=0.61992 lw_rho=0.4922
+  cm3p_mlp_extra           pair=0.58846 record=0.59872 macro=0.61529 lw_rho=0.5042
+  cm3p_linear              pair=0.62197 record=0.62995 macro=0.64592 lw_rho=0.4126
+  cm3p_mlp_h64_L2          pair=0.62164 record=0.62941 macro=0.64485 lw_rho=0.4200
+  sunny_star               pair=0.62987 record=0.63514 macro=0.63576 lw_rho=0.5126
+  daniel_star              pair=0.62939 record=0.63391 macro=0.63336 lw_rho=0.5065
+  star                     pair=0.65923 record=0.66253 macro=0.66435 lw_rho=0.3315
+  msd_overall              pair=0.63841 record=0.64237 macro=0.64113 lw_rho=0.4530

@@ -1,0 +1,5 @@
+            arm       head_mode  test_record  test_pair  test_macro  val_record     beta   lam  n_test
+      global_bt       global_bt     0.586755   0.586562    0.592657    0.593936 0.882132 0.001  838959
+global_gaussian global_gaussian     0.591655   0.591649    0.596936    0.597150 1.274228 0.001  838959
+        mean_bt         mean_bt     0.613360   0.613491    0.615951    0.617417 0.740986 0.001  838959
+  mean_gaussian   mean_gaussian     0.613762   0.614130    0.615419    0.619545 1.100513 0.001  838959

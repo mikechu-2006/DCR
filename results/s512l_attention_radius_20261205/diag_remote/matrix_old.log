@@ -1,0 +1,194 @@
+[matrix] args: {"arms": ["A", "B", "BD3", "BD3z", "D3", "D3z"], "auto_epochs": false, "batch_pairs": 8192, "device": "cpu", "emb_root": null, "epochs": "", "epochs_readout": 40, "hidden": 128, "lam_grid": [0.0001, 0.001], "legacy_check_round1": true, "legacy_emb_dir": "data/old", "legacy_tol": 1e-05, "lr": 0.001, "max_pairs": 2000000, "maxiter": 100, "out_dir": "diag/matrix_old", "patience": 6, "radii": ["l128", "l512"], "seeds": [0, 1, 2], "split_table": "data/step1_h4c_fixed180_a995_split.parquet", "threads": 48, "wd": 0.0001}
+[matrix] units (1): legacy/ep00
+[matrix] train: rows=406694 charts=12964 pairs=2003285
+[matrix] val: rows=39351 charts=1450 pairs=96098
+[matrix] test: rows=102782 charts=1357 pairs=838959
+[matrix] canonical init sha256=2cf6960c32a5d868... dim=512 hidden=128
+[matrix] ===== unit legacy/ep00: data/old
+[matrix] A lam=0.0001 val_record=0.578663 fit_loss=0.556178 sec=17.3
+[matrix] A lam=0.001 val_record=0.578356 fit_loss=0.560467 sec=35.4
+[matrix] A: test_record=0.570237 beta=0.9058 lam=0.001
+[matrix]   legacy/ep00 B seed=0 ep=1 train_loss=0.51916 val_record=0.573342 beta=0.7923
+[matrix]   legacy/ep00 B seed=0 ep=2 train_loss=0.50863 val_record=0.571241 beta=0.7667
+[matrix]   legacy/ep00 B seed=0 ep=3 train_loss=0.52772 val_record=0.570150 beta=0.7265
+[matrix]   legacy/ep00 B seed=0 ep=4 train_loss=0.49788 val_record=0.571259 beta=0.7147
+[matrix]   legacy/ep00 B seed=0 ep=5 train_loss=0.48777 val_record=0.573376 beta=0.6942
+[matrix]   legacy/ep00 B seed=0 ep=6 train_loss=0.49444 val_record=0.571908 beta=0.6744
+[matrix]   legacy/ep00 B seed=0 ep=7 train_loss=0.51398 val_record=0.573764 beta=0.6616
+[matrix]   legacy/ep00 B seed=0 ep=8 train_loss=0.50052 val_record=0.572183 beta=0.6748
+[matrix]   legacy/ep00 B seed=0 ep=9 train_loss=0.51081 val_record=0.575968 beta=0.6406
+[matrix] B seed=0 best_ep=3 val=0.570150 test=0.549351 beta=0.7265
+[matrix]   legacy/ep00 B seed=1 ep=1 train_loss=0.53458 val_record=0.572182 beta=0.8417
+[matrix]   legacy/ep00 B seed=1 ep=2 train_loss=0.54415 val_record=0.575124 beta=0.7555
+[matrix]   legacy/ep00 B seed=1 ep=3 train_loss=0.51349 val_record=0.572556 beta=0.7553
+[matrix]   legacy/ep00 B seed=1 ep=4 train_loss=0.51864 val_record=0.577542 beta=0.6996
+[matrix]   legacy/ep00 B seed=1 ep=5 train_loss=0.52162 val_record=0.576366 beta=0.6485
+[matrix]   legacy/ep00 B seed=1 ep=6 train_loss=0.48619 val_record=0.576123 beta=0.6691
+[matrix]   legacy/ep00 B seed=1 ep=7 train_loss=0.50593 val_record=0.579887 beta=0.6362
+[matrix] B seed=1 best_ep=1 val=0.572182 test=0.557138 beta=0.8417
+[matrix]   legacy/ep00 B seed=2 ep=1 train_loss=0.52128 val_record=0.573664 beta=0.7952
+[matrix]   legacy/ep00 B seed=2 ep=2 train_loss=0.53587 val_record=0.574948 beta=0.7657
+[matrix]   legacy/ep00 B seed=2 ep=3 train_loss=0.51880 val_record=0.570757 beta=0.7327
+[matrix]   legacy/ep00 B seed=2 ep=4 train_loss=0.51705 val_record=0.574890 beta=0.6907
+[matrix]   legacy/ep00 B seed=2 ep=5 train_loss=0.49155 val_record=0.570386 beta=0.7246
+[matrix]   legacy/ep00 B seed=2 ep=6 train_loss=0.51291 val_record=0.570288 beta=0.7030
+[matrix]   legacy/ep00 B seed=2 ep=7 train_loss=0.52186 val_record=0.569701 beta=0.6808
+[matrix]   legacy/ep00 B seed=2 ep=8 train_loss=0.49384 val_record=0.570074 beta=0.7046
+[matrix]   legacy/ep00 B seed=2 ep=9 train_loss=0.50207 val_record=0.573350 beta=0.6703
+[matrix]   legacy/ep00 B seed=2 ep=10 train_loss=0.49885 val_record=0.571877 beta=0.6635
+[matrix]   legacy/ep00 B seed=2 ep=11 train_loss=0.49897 val_record=0.573664 beta=0.6855
+[matrix]   legacy/ep00 B seed=2 ep=12 train_loss=0.50508 val_record=0.575457 beta=0.6435
+[matrix]   legacy/ep00 B seed=2 ep=13 train_loss=0.48017 val_record=0.573936 beta=0.6463
+[matrix] B seed=2 best_ep=7 val=0.569701 test=0.545733 beta=0.6808
+[matrix] B ENSEMBLE test=0.546477 beta=0.7710
+[matrix]   legacy/ep00 BD3 seed=0 ep=1 train_loss=0.51663 val_record=0.573493 beta=0.7936
+[matrix]   legacy/ep00 BD3 seed=0 ep=2 train_loss=0.50360 val_record=0.570400 beta=0.7542
+[matrix]   legacy/ep00 BD3 seed=0 ep=3 train_loss=0.52772 val_record=0.567061 beta=0.7305
+[matrix]   legacy/ep00 BD3 seed=0 ep=4 train_loss=0.49343 val_record=0.567993 beta=0.6986
+[matrix]   legacy/ep00 BD3 seed=0 ep=5 train_loss=0.48127 val_record=0.572360 beta=0.6833
+[matrix]   legacy/ep00 BD3 seed=0 ep=6 train_loss=0.49380 val_record=0.569627 beta=0.6628
+[matrix]   legacy/ep00 BD3 seed=0 ep=7 train_loss=0.50705 val_record=0.570175 beta=0.6716
+[matrix]   legacy/ep00 BD3 seed=0 ep=8 train_loss=0.49479 val_record=0.567274 beta=0.6820
+[matrix]   legacy/ep00 BD3 seed=0 ep=9 train_loss=0.50666 val_record=0.570917 beta=0.6512
+[matrix] BD3 seed=0 best_ep=3 val=0.567061 test=0.549313 beta=0.7305
+[matrix]   legacy/ep00 BD3 seed=1 ep=1 train_loss=0.53208 val_record=0.571966 beta=0.8342
+[matrix]   legacy/ep00 BD3 seed=1 ep=2 train_loss=0.53585 val_record=0.576311 beta=0.7433
+[matrix]   legacy/ep00 BD3 seed=1 ep=3 train_loss=0.51131 val_record=0.572630 beta=0.7287
+[matrix]   legacy/ep00 BD3 seed=1 ep=4 train_loss=0.52082 val_record=0.574085 beta=0.6908
+[matrix]   legacy/ep00 BD3 seed=1 ep=5 train_loss=0.51053 val_record=0.575493 beta=0.6265
+[matrix]   legacy/ep00 BD3 seed=1 ep=6 train_loss=0.48516 val_record=0.574216 beta=0.6578
+[matrix]   legacy/ep00 BD3 seed=1 ep=7 train_loss=0.50045 val_record=0.576182 beta=0.6381
+[matrix] BD3 seed=1 best_ep=1 val=0.571966 test=0.556191 beta=0.8342
+[matrix]   legacy/ep00 BD3 seed=2 ep=1 train_loss=0.52032 val_record=0.575911 beta=0.7567
+[matrix]   legacy/ep00 BD3 seed=2 ep=2 train_loss=0.52869 val_record=0.574292 beta=0.7503
+[matrix]   legacy/ep00 BD3 seed=2 ep=3 train_loss=0.51646 val_record=0.570216 beta=0.7057
+[matrix]   legacy/ep00 BD3 seed=2 ep=4 train_loss=0.51355 val_record=0.574663 beta=0.6764
+[matrix]   legacy/ep00 BD3 seed=2 ep=5 train_loss=0.48804 val_record=0.572499 beta=0.6938
+[matrix]   legacy/ep00 BD3 seed=2 ep=6 train_loss=0.50974 val_record=0.569850 beta=0.6771
+[matrix]   legacy/ep00 BD3 seed=2 ep=7 train_loss=0.51674 val_record=0.568002 beta=0.6635
+[matrix]   legacy/ep00 BD3 seed=2 ep=8 train_loss=0.48648 val_record=0.569467 beta=0.6822
+[matrix]   legacy/ep00 BD3 seed=2 ep=9 train_loss=0.49625 val_record=0.572001 beta=0.6608
+[matrix]   legacy/ep00 BD3 seed=2 ep=10 train_loss=0.49651 val_record=0.571829 beta=0.6503
+[matrix]   legacy/ep00 BD3 seed=2 ep=11 train_loss=0.49680 val_record=0.573895 beta=0.6575
+[matrix]   legacy/ep00 BD3 seed=2 ep=12 train_loss=0.49784 val_record=0.573606 beta=0.6293
+[matrix]   legacy/ep00 BD3 seed=2 ep=13 train_loss=0.48070 val_record=0.572394 beta=0.6246
+[matrix] BD3 seed=2 best_ep=7 val=0.568002 test=0.544749 beta=0.6635
+[matrix] BD3 ENSEMBLE test=0.545079 beta=0.7676
+[matrix]   legacy/ep00 BD3z seed=0 ep=1 train_loss=0.51687 val_record=0.574117 beta=0.7834
+[matrix]   legacy/ep00 BD3z seed=0 ep=2 train_loss=0.50692 val_record=0.571101 beta=0.7461
+[matrix]   legacy/ep00 BD3z seed=0 ep=3 train_loss=0.52612 val_record=0.570165 beta=0.7124
+[matrix]   legacy/ep00 BD3z seed=0 ep=4 train_loss=0.49643 val_record=0.569718 beta=0.6922
+[matrix]   legacy/ep00 BD3z seed=0 ep=5 train_loss=0.48320 val_record=0.574026 beta=0.6673
+[matrix]   legacy/ep00 BD3z seed=0 ep=6 train_loss=0.49337 val_record=0.572869 beta=0.6426
+[matrix]   legacy/ep00 BD3z seed=0 ep=7 train_loss=0.50848 val_record=0.572517 beta=0.6497
+[matrix]   legacy/ep00 BD3z seed=0 ep=8 train_loss=0.49671 val_record=0.567574 beta=0.6796
+[matrix]   legacy/ep00 BD3z seed=0 ep=9 train_loss=0.50944 val_record=0.570985 beta=0.6402
+[matrix]   legacy/ep00 BD3z seed=0 ep=10 train_loss=0.50360 val_record=0.571506 beta=0.6582
+[matrix]   legacy/ep00 BD3z seed=0 ep=11 train_loss=0.50161 val_record=0.572210 beta=0.6312
+[matrix]   legacy/ep00 BD3z seed=0 ep=12 train_loss=0.49021 val_record=0.572733 beta=0.6203
+[matrix]   legacy/ep00 BD3z seed=0 ep=13 train_loss=0.49666 val_record=0.573311 beta=0.6268
+[matrix]   legacy/ep00 BD3z seed=0 ep=14 train_loss=0.51601 val_record=0.573931 beta=0.6421
+[matrix] BD3z seed=0 best_ep=8 val=0.567574 test=0.544552 beta=0.6796
+[matrix]   legacy/ep00 BD3z seed=1 ep=1 train_loss=0.53460 val_record=0.572225 beta=0.8307
+[matrix]   legacy/ep00 BD3z seed=1 ep=2 train_loss=0.53987 val_record=0.573524 beta=0.7630
+[matrix]   legacy/ep00 BD3z seed=1 ep=3 train_loss=0.51020 val_record=0.572765 beta=0.7334
+[matrix]   legacy/ep00 BD3z seed=1 ep=4 train_loss=0.51571 val_record=0.575869 beta=0.6919
+[matrix]   legacy/ep00 BD3z seed=1 ep=5 train_loss=0.51350 val_record=0.575470 beta=0.6305
+[matrix]   legacy/ep00 BD3z seed=1 ep=6 train_loss=0.48592 val_record=0.573495 beta=0.6627
+[matrix]   legacy/ep00 BD3z seed=1 ep=7 train_loss=0.50423 val_record=0.577043 beta=0.6387
+[matrix] BD3z seed=1 best_ep=1 val=0.572225 test=0.553754 beta=0.8307
+[matrix]   legacy/ep00 BD3z seed=2 ep=1 train_loss=0.52223 val_record=0.575495 beta=0.7715
+[matrix]   legacy/ep00 BD3z seed=2 ep=2 train_loss=0.53151 val_record=0.577301 beta=0.7478
+[matrix]   legacy/ep00 BD3z seed=2 ep=3 train_loss=0.51643 val_record=0.571581 beta=0.7115
+[matrix]   legacy/ep00 BD3z seed=2 ep=4 train_loss=0.51377 val_record=0.578326 beta=0.6652
+[matrix]   legacy/ep00 BD3z seed=2 ep=5 train_loss=0.49171 val_record=0.573720 beta=0.6896
+[matrix]   legacy/ep00 BD3z seed=2 ep=6 train_loss=0.51064 val_record=0.573107 beta=0.6719
+[matrix]   legacy/ep00 BD3z seed=2 ep=7 train_loss=0.51922 val_record=0.571600 beta=0.6588
+[matrix]   legacy/ep00 BD3z seed=2 ep=8 train_loss=0.48933 val_record=0.573683 beta=0.6675
+[matrix]   legacy/ep00 BD3z seed=2 ep=9 train_loss=0.49831 val_record=0.574671 beta=0.6444
+[matrix] BD3z seed=2 best_ep=3 val=0.571581 test=0.546785 beta=0.7115
+[matrix] BD3z ENSEMBLE test=0.543850 beta=0.7673
+[matrix]   legacy/ep00 D3 seed=0 ep=1 train_loss=0.52320 val_record=0.576853 beta=0.8084
+[matrix]   legacy/ep00 D3 seed=0 ep=2 train_loss=0.51148 val_record=0.576290 beta=0.7519
+[matrix]   legacy/ep00 D3 seed=0 ep=3 train_loss=0.53240 val_record=0.574529 beta=0.7242
+[matrix]   legacy/ep00 D3 seed=0 ep=4 train_loss=0.50119 val_record=0.574543 beta=0.7070
+[matrix]   legacy/ep00 D3 seed=0 ep=5 train_loss=0.48845 val_record=0.578727 beta=0.6940
+[matrix]   legacy/ep00 D3 seed=0 ep=6 train_loss=0.50062 val_record=0.576987 beta=0.6733
+[matrix]   legacy/ep00 D3 seed=0 ep=7 train_loss=0.51245 val_record=0.578249 beta=0.6676
+[matrix]   legacy/ep00 D3 seed=0 ep=8 train_loss=0.50239 val_record=0.574119 beta=0.6725
+[matrix]   legacy/ep00 D3 seed=0 ep=9 train_loss=0.51172 val_record=0.578250 beta=0.6601
+[matrix]   legacy/ep00 D3 seed=0 ep=10 train_loss=0.50450 val_record=0.574083 beta=0.6816
+[matrix]   legacy/ep00 D3 seed=0 ep=11 train_loss=0.50683 val_record=0.573361 beta=0.6602
+[matrix]   legacy/ep00 D3 seed=0 ep=12 train_loss=0.49753 val_record=0.579151 beta=0.6268
+[matrix]   legacy/ep00 D3 seed=0 ep=13 train_loss=0.50150 val_record=0.576214 beta=0.6441
+[matrix]   legacy/ep00 D3 seed=0 ep=14 train_loss=0.51342 val_record=0.582438 beta=0.6450
+[matrix]   legacy/ep00 D3 seed=0 ep=15 train_loss=0.51411 val_record=0.576708 beta=0.6287
+[matrix]   legacy/ep00 D3 seed=0 ep=16 train_loss=0.48570 val_record=0.577484 beta=0.6402
+[matrix]   legacy/ep00 D3 seed=0 ep=17 train_loss=0.48325 val_record=0.577311 beta=0.6302
+[matrix] D3 seed=0 best_ep=11 val=0.573361 test=0.564300 beta=0.6602
+[matrix]   legacy/ep00 D3 seed=1 ep=1 train_loss=0.53659 val_record=0.574265 beta=0.8510
+[matrix]   legacy/ep00 D3 seed=1 ep=2 train_loss=0.54284 val_record=0.579088 beta=0.7704
+[matrix]   legacy/ep00 D3 seed=1 ep=3 train_loss=0.51565 val_record=0.575300 beta=0.7575
+[matrix]   legacy/ep00 D3 seed=1 ep=4 train_loss=0.52877 val_record=0.576721 beta=0.7235
+[matrix]   legacy/ep00 D3 seed=1 ep=5 train_loss=0.51402 val_record=0.579803 beta=0.6443
+[matrix]   legacy/ep00 D3 seed=1 ep=6 train_loss=0.49502 val_record=0.576569 beta=0.6803
+[matrix]   legacy/ep00 D3 seed=1 ep=7 train_loss=0.50689 val_record=0.581819 beta=0.6436
+[matrix] D3 seed=1 best_ep=1 val=0.574265 test=0.561590 beta=0.8510
+[matrix]   legacy/ep00 D3 seed=2 ep=1 train_loss=0.52466 val_record=0.577831 beta=0.7963
+[matrix]   legacy/ep00 D3 seed=2 ep=2 train_loss=0.53389 val_record=0.578943 beta=0.7653
+[matrix]   legacy/ep00 D3 seed=2 ep=3 train_loss=0.51866 val_record=0.574424 beta=0.7436
+[matrix]   legacy/ep00 D3 seed=2 ep=4 train_loss=0.52443 val_record=0.578277 beta=0.6882
+[matrix]   legacy/ep00 D3 seed=2 ep=5 train_loss=0.49707 val_record=0.574950 beta=0.7305
+[matrix]   legacy/ep00 D3 seed=2 ep=6 train_loss=0.51067 val_record=0.574407 beta=0.7025
+[matrix]   legacy/ep00 D3 seed=2 ep=7 train_loss=0.52347 val_record=0.572214 beta=0.6790
+[matrix]   legacy/ep00 D3 seed=2 ep=8 train_loss=0.49154 val_record=0.571971 beta=0.7086
+[matrix]   legacy/ep00 D3 seed=2 ep=9 train_loss=0.50768 val_record=0.578564 beta=0.6721
+[matrix]   legacy/ep00 D3 seed=2 ep=10 train_loss=0.50241 val_record=0.575570 beta=0.6847
+[matrix]   legacy/ep00 D3 seed=2 ep=11 train_loss=0.50006 val_record=0.576367 beta=0.6977
+[matrix]   legacy/ep00 D3 seed=2 ep=12 train_loss=0.50136 val_record=0.577913 beta=0.6520
+[matrix]   legacy/ep00 D3 seed=2 ep=13 train_loss=0.48363 val_record=0.575300 beta=0.6545
+[matrix]   legacy/ep00 D3 seed=2 ep=14 train_loss=0.50153 val_record=0.577293 beta=0.6395
+[matrix] D3 seed=2 best_ep=8 val=0.571971 test=0.560356 beta=0.7086
+[matrix] D3 ENSEMBLE test=0.557236 beta=0.7644
+[matrix]   legacy/ep00 D3z seed=0 ep=1 train_loss=0.52327 val_record=0.576915 beta=0.8196
+[matrix]   legacy/ep00 D3z seed=0 ep=2 train_loss=0.51364 val_record=0.576166 beta=0.7579
+[matrix]   legacy/ep00 D3z seed=0 ep=3 train_loss=0.53484 val_record=0.577458 beta=0.7341
+[matrix]   legacy/ep00 D3z seed=0 ep=4 train_loss=0.50747 val_record=0.575120 beta=0.7280
+[matrix]   legacy/ep00 D3z seed=0 ep=5 train_loss=0.49405 val_record=0.578399 beta=0.6990
+[matrix]   legacy/ep00 D3z seed=0 ep=6 train_loss=0.50338 val_record=0.578046 beta=0.6710
+[matrix]   legacy/ep00 D3z seed=0 ep=7 train_loss=0.51126 val_record=0.577569 beta=0.6732
+[matrix]   legacy/ep00 D3z seed=0 ep=8 train_loss=0.50715 val_record=0.574521 beta=0.6860
+[matrix]   legacy/ep00 D3z seed=0 ep=9 train_loss=0.51540 val_record=0.578198 beta=0.6710
+[matrix]   legacy/ep00 D3z seed=0 ep=10 train_loss=0.51156 val_record=0.579432 beta=0.6609
+[matrix]   legacy/ep00 D3z seed=0 ep=11 train_loss=0.50977 val_record=0.576008 beta=0.6549
+[matrix]   legacy/ep00 D3z seed=0 ep=12 train_loss=0.50325 val_record=0.580348 beta=0.6303
+[matrix]   legacy/ep00 D3z seed=0 ep=13 train_loss=0.50251 val_record=0.579208 beta=0.6429
+[matrix]   legacy/ep00 D3z seed=0 ep=14 train_loss=0.51470 val_record=0.581074 beta=0.6582
+[matrix] D3z seed=0 best_ep=8 val=0.574521 test=0.557966 beta=0.6860
+[matrix]   legacy/ep00 D3z seed=1 ep=1 train_loss=0.54271 val_record=0.575937 beta=0.8525
+[matrix]   legacy/ep00 D3z seed=1 ep=2 train_loss=0.54850 val_record=0.578718 beta=0.7722
+[matrix]   legacy/ep00 D3z seed=1 ep=3 train_loss=0.52073 val_record=0.579692 beta=0.7697
+[matrix]   legacy/ep00 D3z seed=1 ep=4 train_loss=0.53079 val_record=0.579642 beta=0.7319
+[matrix]   legacy/ep00 D3z seed=1 ep=5 train_loss=0.52080 val_record=0.579222 beta=0.6863
+[matrix]   legacy/ep00 D3z seed=1 ep=6 train_loss=0.49445 val_record=0.581830 beta=0.6758
+[matrix]   legacy/ep00 D3z seed=1 ep=7 train_loss=0.51282 val_record=0.583308 beta=0.6440
+[matrix] D3z seed=1 best_ep=1 val=0.575937 test=0.559836 beta=0.8525
+[matrix]   legacy/ep00 D3z seed=2 ep=1 train_loss=0.52920 val_record=0.578700 beta=0.8200
+[matrix]   legacy/ep00 D3z seed=2 ep=2 train_loss=0.54098 val_record=0.581361 beta=0.7834
+[matrix]   legacy/ep00 D3z seed=2 ep=3 train_loss=0.52527 val_record=0.573450 beta=0.7585
+[matrix]   legacy/ep00 D3z seed=2 ep=4 train_loss=0.52288 val_record=0.581774 beta=0.6911
+[matrix]   legacy/ep00 D3z seed=2 ep=5 train_loss=0.50122 val_record=0.575323 beta=0.7257
+[matrix]   legacy/ep00 D3z seed=2 ep=6 train_loss=0.51646 val_record=0.577715 beta=0.7079
+[matrix]   legacy/ep00 D3z seed=2 ep=7 train_loss=0.52761 val_record=0.574038 beta=0.7067
+[matrix]   legacy/ep00 D3z seed=2 ep=8 train_loss=0.49968 val_record=0.574194 beta=0.7121
+[matrix]   legacy/ep00 D3z seed=2 ep=9 train_loss=0.51058 val_record=0.578158 beta=0.6937
+[matrix] D3z seed=2 best_ep=3 val=0.573450 test=0.558213 beta=0.7585
+[matrix] D3z ENSEMBLE test=0.554404 beta=0.7904
+[matrix] unit legacy/ep00 done in 396.8s
+[matrix] round1-check FAIL A_test_record: got=0.570236826 expected=0.569997000 |delta|=2.398e-04 tol=1e-05
+[matrix] round1-check FAIL B_seed0_test_record: got=0.549350968 expected=0.550386000 |delta|=1.035e-03 tol=1e-05
+[matrix] round1-check FAIL B_seed1_test_record: got=0.557138231 expected=0.556072000 |delta|=1.066e-03 tol=1e-05
+[matrix] round1-check FAIL B_seed2_test_record: got=0.545733240 expected=0.546383000 |delta|=6.498e-04 tol=1e-05
+[matrix] round1-check FAIL B_ensemble_test_record: got=0.546476913 expected=0.546739000 |delta|=2.621e-04 tol=1e-05
+[matrix] round1-check overall FAIL
+[matrix] DONE elapsed=400.5s out=diag/matrix_old

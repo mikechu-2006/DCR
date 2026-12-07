@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
@@ -20,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 DATA = ROOT / "data/processed"
 REFORM = ROOT / "data/reform"
 EXTRAS = ["msd_overall", "sunny_star"]
-SHARD_ROWS = 1024
+
 
 
 def digest(path, algorithm="sha256"):
@@ -32,7 +34,37 @@ def write_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n")
 
 
-def make_release(out, checkpoint_sha, calibration_path):
+def score_table(out, prefix, rows):
+    path = out / f"{prefix}-scores.bin"
+    with path.open("wb") as file:
+        for (bid, checksum), value in sorted(rows.items()):
+            if not np.isfinite(value):
+                raise ValueError(f"Invalid {prefix} score for chart {bid}")
+            md5 = bytes.fromhex(checksum)
+            if len(md5) != 16:
+                raise ValueError(f"Invalid chart checksum for {bid}")
+            file.write(struct.pack("<I16sf", bid, md5, value))
+    return {"path": path.name, "bytes": path.stat().st_size, "sha256": digest(path)}
+
+
+def manifest_for(out, methods, calibration_path, client_core_sha, variant):
+    manifest = {"schema": 2, "asset_base": BASE, "variant": variant,
+                "calibration_sha256": digest(calibration_path),
+                "raw_scores_sha256": json.loads(calibration_path.read_text())["raw_scores_sha256"],
+                "overlay_patch_sha256": digest(HERE / "performance.patch"),
+                "integration_patch_sha256": digest(HERE / "mma.patch"),
+                "overlay_ui_sha256": hashlib.sha256((HERE / "client/card.js").read_bytes()
+                                                     + (HERE / "client/card.css").read_bytes()).hexdigest(),
+                "browser_inference_sha256": hashlib.sha256(b"".join(
+                    (HERE / "client" / name).read_bytes()
+                    for name in ("d-chart.js", "d-inference.js", "d-worker.js")
+                )).hexdigest(),
+                "client_core_sha256": client_core_sha, "methods": methods}
+    manifest["release"] = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+    write_json(out / "manifest.json", manifest)
+
+
+def make_release(out, checkpoint_sha, calibration_path, client_core_sha):
     out.mkdir()
     whitelist = pd.read_csv(ROOT / "manifests/whitelist_1k.csv", dtype={"checksum": str})
     ids = whitelist.set_index("beatmap_id", verify_integrity=True)["checksum"].str.lower()
@@ -105,33 +137,28 @@ def make_release(out, checkpoint_sha, calibration_path):
                 if key not in rows:
                     rows[key] = features
                     counts[label] += 1
-        keys = sorted(rows)
-        shards = []
-        for i in range(0, len(keys), SHARD_ROWS):
-            path = out / f"{prefix}-{len(shards)}.bin"
-            np.stack([rows[key] for key in keys[i:i+SHARD_ROWS]]).tofile(path)
-            shards.append({"path": path.name, "bytes": path.stat().st_size, "sha256": digest(path)})
-        index = out / f"{prefix}-index.json"
-        write_json(index, keys)
+        mean = np.array([*model["mu"], *model["extra_mu"]])
+        scale = np.array([*model["sd"], *model["extra_sd"]])
+        features = np.stack(list(rows.values()))
+        raw = (((features - mean) / scale) @ model["w"] - model["d_mu_raw"]) / model["d_sd_raw"]
+        table = score_table(out, prefix, dict(zip(rows, raw, strict=True)))
         encoder = {"checkpoint_sha256": encoder_sha,
                    "contract": "cm3p-legacy-loader-cpu-v1" if alias else "d2v-a20d-product-cpu-v1"}
         methods[method] = {
             "id": model["model_id"], "knots": cal_entry["calibration"],
-            "encoder": encoder, "count": len(keys), "coverage": counts, "shards": shards,
-            "index": {"path": index.name, "sha256": digest(index)},
+            "encoder": encoder, "count": len(rows), "coverage": counts, "scores": table,
             "head": {key: model[key] for key in ("w", "mu", "sd", "extra_mu", "extra_sd", "d_mu_raw", "d_sd_raw")},
         }
-        print(method, counts, "total", len(keys))
-    manifest = {"schema": 1, "asset_base": BASE, "shard_rows": SHARD_ROWS,
-                "calibration_sha256": digest(calibration_path),
-                "methods": methods}
-    manifest["release"] = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
-    write_json(out / "manifest.json", manifest)
+        print(method, counts, "total", len(rows))
+    manifest_for(out, methods, calibration_path, client_core_sha, "legacy-performance-preview")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=ROOT / "data/reform/mma_release")
+    parser.add_argument("--out", type=Path, default=REFORM / "mma_release_browser")
+    parser.add_argument("--legacy-preview", action="store_true")
+    parser.add_argument("--browser-models", type=Path, default=REFORM / "mma_browser_models")
+    parser.add_argument("--h4c-assets", type=Path, default=REFORM / "mma_h4c")
     parser.add_argument("--calibration", type=Path, default=REFORM / "calibration.json")
     parser.add_argument("--d2v-checkpoint-sha256", default="9039f55a242a2af53dec05e09af62472dbf0ae594e88f82fc67d768e672b4173")
     args = parser.parse_args()
@@ -150,11 +177,21 @@ def main():
             if archive.wait() or unpack.returncode:
                 raise RuntimeError("could not stage the pinned MMA tree")
         subprocess.run(["patch", "-p1", "--batch", "-i", str(HERE / "mma.patch")], cwd=stage, check=True)
+        subprocess.run(["patch", "-p1", "--batch", "-i", str(HERE / "performance.patch")],
+                       cwd=stage, check=True)
         plugin = stage / PLUGIN
         shutil.copytree(HERE / "client", plugin / "js/reform")
         shutil.copy2(stage / "LICENSE", plugin / "LICENSE")
         shutil.copy2(HERE / "README.md", plugin / "README.md")
-        make_release(plugin / "reform-data", args.d2v_checkpoint_sha256, args.calibration)
+        client_sha = digest(plugin / "js/reform/core.js")
+        if args.legacy_preview:
+            make_release(plugin / "reform-data", args.d2v_checkpoint_sha256, args.calibration, client_sha)
+        else:
+            if not __package__:
+                sys.path.insert(0, str(ROOT))
+            from deploy.mma.h4c_release import package_assets
+
+            package_assets(plugin / "reform-data", args.h4c_assets, client_sha, args.browser_models)
         plugin.rename(stage / RELEASE_DIR)
         shutil.make_archive(str(stage / "DCR-Reform-tosu"), "zip", root_dir=stage, base_dir=RELEASE_DIR)
         (stage / "LICENSE").unlink()

@@ -1,0 +1,52 @@
+{
+  "mode": "legacy",
+  "tolerance": 1e-05,
+  "passed": false,
+  "reference": "docs/full_chart_readout_residual_results.md (round 1)",
+  "checks": [
+    {
+      "name": "A_test_record",
+      "expected": 0.569997,
+      "got": 0.5702368257134549,
+      "abs_delta": 0.0002398257134549331,
+      "pass": false
+    },
+    {
+      "name": "B_seed0_test_record",
+      "expected": 0.550386,
+      "got": 0.5493509675784692,
+      "abs_delta": 0.0010350324215308015,
+      "pass": false
+    },
+    {
+      "name": "B_seed1_test_record",
+      "expected": 0.556072,
+      "got": 0.5571382307522025,
+      "abs_delta": 0.0010662307522024683,
+      "pass": false
+    },
+    {
+      "name": "B_seed2_test_record",
+      "expected": 0.546383,
+      "got": 0.5457332399784153,
+      "abs_delta": 0.0006497600215846777,
+      "pass": false
+    },
+    {
+      "name": "B_ensemble_test_record",
+      "expected": 0.546739,
+      "got": 0.5464769130822225,
+      "abs_delta": 0.00026208691777751536,
+      "pass": false
+    }
+  ],
+  "runtime": {
+    "threads": 48,
+    "device": "cpu",
+    "torch": "2.5.1+cu124",
+    "numpy": "2.2.6",
+    "emb_dir": "data/old",
+    "split_table": "data/step1_h4c_fixed180_a995_split.parquet"
+  },
+  "note": "round-1 arms ran with OMP/MKL/OPENBLAS_NUM_THREADS=16; pass --threads 16 and the same env vars for the closest reproduction"
+}

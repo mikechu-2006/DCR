@@ -1,0 +1,30 @@
+{
+ "args": {
+  "prefix_cache": "data/processed/h4c_a20d_tail_features",
+  "readout": "tail_hbar",
+  "split_table": "data/processed/step1_h4c_fixed180_a995_split.parquet",
+  "out_dir": "results/d2v_e1_e3/h4c/a20d/fixed180_a995/s1/tail_t0_tail_hbar",
+  "fit_pairs": 2000000,
+  "lam": 0.001,
+  "max_iter": 200,
+  "seed": 0,
+  "device": "cpu"
+ },
+ "theta_norm": 2.6329469680786133,
+ "scores": {
+  "val": {
+   "record": 0.5829516053199768,
+   "pair": 0.5972205996513367,
+   "macro": 0.5769914392787324,
+   "beta": 0.8536110094516691,
+   "n": 96097
+  },
+  "test": {
+   "record": 0.5756200551986694,
+   "pair": 0.5751365423202515,
+   "macro": 0.5817387425335045,
+   "beta": 0.8536110094516691,
+   "n": 838959
+  }
+ }
+}

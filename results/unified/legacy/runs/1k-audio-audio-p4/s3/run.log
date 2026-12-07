@@ -1,0 +1,5 @@
+$ /home/mikechu/anaconda3/bin/python /home/mikechu/Documents/Projects/DCR/scripts/rank_metric_suite.py --split-table /home/mikechu/Documents/Projects/DCR/data/processed/step1_1k_pairbest_p4_s3.parquet --calib-split train --test-split test --scores /home/mikechu/Documents/Projects/DCR/results/unified/legacy/scores/1k-audio-audio-p4-s3.parquet --out /home/mikechu/Documents/Projects/DCR/results/unified/legacy/runs/1k-audio-audio-p4/s3/metrics.json --out-csv /home/mikechu/Documents/Projects/DCR/results/unified/legacy/runs/1k-audio-audio-p4/s3/metrics.csv --calib-pairs 5000000
+
+OMP: Warning #179: Function Can't set size of SHM failed:
+[suite] calibration=train rows=38,949 test=test rows=17,936
+[suite] calibration comparisons used: 2,513,144 (players 606)

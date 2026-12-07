@@ -1,0 +1,12 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[p2] rows train=1,328,533 test=569,543
+[p2] content charts used: 20,827
+[p2] chart fold sizes: [4552, 4068, 4069, 4069, 4069]
+[fold 0] train pairs total=80,012,804 fit sample=109,139
+[fold 0] cm3p_linear  train_nll=0.61246
+[fold 0] cm3p_ext     train_nll=0.57623
+[fold 0] d2v_linear   train_nll=0.57629
+[fold 0] d2v_ext      train_nll=0.56133
+[fold 1] train pairs total=80,121,402 fit sample=109,267
+[fold 1] cm3p_linear  train_nll=0.61280
+[fold 1] cm3p_ext     train_nll=0.57767

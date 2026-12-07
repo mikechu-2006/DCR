@@ -147,7 +147,8 @@ python scripts/step0g_whitelist.py --tag 1k --meta data/processed/beatmap_meta_1
 远程机器与 Slurm 的完整流程归档在
 [legacy/docs/cm3p_remote_runbook.md](../legacy/docs/cm3p_remote_runbook.md) 与
 [legacy/docs/cm3p_hpc_slurm.md](../legacy/docs/cm3p_hpc_slurm.md)；
-HPC 依赖见 `requirements-cm3p.txt`、`vendor/` 与 `scripts/slurm/*.slurm`。
+HPC 依赖见 `requirements-gpu.txt`（它组合了 `requirements.txt` 与 `requirements-cm3p.txt`）、
+`vendor/` 与 `scripts/slurm/*.slurm`。
 
 ### 3.5 口径限制：C 与 d 都是 OD 盲的
 

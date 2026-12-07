@@ -1,0 +1,106 @@
+{
+  "model": "archived frozen D300k + linear head fitted with p=1 BT; inference power only; same nonnegative window scores",
+  "pairs": {
+    "val": 96098,
+    "test": 838959
+  },
+  "zero_windows": {
+    "val": 0.0,
+    "test": 0.0
+  },
+  "zero_note_weight": {
+    "val": 0.0,
+    "test": 0.0
+  },
+  "aggregates": {
+    "1": {
+      "val": {
+        "record_nll": 0.5709440159179942,
+        "pair_sign_accuracy": 0.6896293367187663
+      },
+      "test": {
+        "record_nll": 0.556068499869331,
+        "pair_sign_accuracy": 0.7166643423576122
+      },
+      "val_ext5": {
+        "record_nll": 0.5582809022023165,
+        "pair_sign_accuracy": 0.708557930446003
+      },
+      "test_ext5": {
+        "record_nll": 0.5401297134215618,
+        "pair_sign_accuracy": 0.7327509449210271
+      },
+      "median_max_window_share_of_lp_sum": {
+        "val": 0.1740456014147119,
+        "test": 0.16349741600560258
+      }
+    },
+    "2": {
+      "val": {
+        "record_nll": 0.5696136813470988,
+        "pair_sign_accuracy": 0.6891194405710837
+      },
+      "test": {
+        "record_nll": 0.5539210111092352,
+        "pair_sign_accuracy": 0.7184796873267942
+      },
+      "val_ext5": {
+        "record_nll": 0.5578235396071045,
+        "pair_sign_accuracy": 0.7073612354055235
+      },
+      "test_ext5": {
+        "record_nll": 0.5389222380857865,
+        "pair_sign_accuracy": 0.7341014280793221
+      },
+      "median_max_window_share_of_lp_sum": {
+        "val": 0.2020736348815601,
+        "test": 0.19768694532868594
+      }
+    },
+    "4": {
+      "val": {
+        "record_nll": 0.5706307056627552,
+        "pair_sign_accuracy": 0.6897333971570688
+      },
+      "test": {
+        "record_nll": 0.5552951158000197,
+        "pair_sign_accuracy": 0.7176465119272813
+      },
+      "val_ext5": {
+        "record_nll": 0.5591729060509221,
+        "pair_sign_accuracy": 0.7090574205498553
+      },
+      "test_ext5": {
+        "record_nll": 0.5395592265098821,
+        "pair_sign_accuracy": 0.7343779612591319
+      },
+      "median_max_window_share_of_lp_sum": {
+        "val": 0.26926892208221737,
+        "test": 0.26694742878183836
+      }
+    },
+    "8": {
+      "val": {
+        "record_nll": 0.5765882727352571,
+        "pair_sign_accuracy": 0.6853524527045308
+      },
+      "test": {
+        "record_nll": 0.5645933876991178,
+        "pair_sign_accuracy": 0.7126665307839835
+      },
+      "val_ext5": {
+        "record_nll": 0.5635492581716488,
+        "pair_sign_accuracy": 0.7086619908843056
+      },
+      "test_ext5": {
+        "record_nll": 0.5441466732373231,
+        "pair_sign_accuracy": 0.733214614778553
+      },
+      "median_max_window_share_of_lp_sum": {
+        "val": 0.41961974035162447,
+        "test": 0.409751573941194
+      }
+    }
+  },
+  "paired_deltas": {}
+}

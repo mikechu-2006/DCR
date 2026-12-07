@@ -1,0 +1,92 @@
+{
+ "schema": "dcr.e3_e4_prereg.v1",
+ "created": "2026-12-07",
+ "status": "written before any E3/E4 readout training",
+ "scope": {
+  "e4": "32 frozen global tokens: is the mean pooling in BD3 hiding separable signal?",
+  "e3": "does true block order add anything on top of the frozen B readout for a995 ranking?"
+ },
+ "checkpoint": {
+  "path": "results/s512l_attention_radius_20261205/pretrain/l512/s0/checkpoints/epoch07.pt",
+  "note": "L512 (upper window 512), seed 0, epoch 8 of the 10-epoch schedule; the E1a 3-seed ep05 replication failure does not change this E3/E4 input choice (the plan fixed L512 ep08)."
+ },
+ "data": {
+  "split_table": "data/processed/step1_h4c_fixed180_a995_split.parquet",
+  "manifest": "data/processed/full_chart_segments.parquet",
+  "osu_cache": "data/osu_cache",
+  "note": "same a995 dataset as the radius matrix (Q4: no new holdout); subgroups are exploratory/descriptive, not independent confirmation"
+ },
+ "readout_protocol": {
+  "features": "z / zmean / zg: L2-normalise then z-score with train-split statistics of the same extraction unit",
+  "b_base": "score = w_A . z + f(z), f = 512->128->GELU->1 residual MLP, last layer zero-init",
+  "pairs": "record-weighted within-player BT pairs, train cap 2,000,000 seed 0, val/test full",
+  "training_recipe": "AdamW lr 1e-3 wd 1e-4, 8192 pairs/step, <=40 epochs, val-record early stop patience 6, clip 1.0, cosine LR",
+  "beta": "fitted on full val pairs per variant, frozen on test",
+  "metric": "test record NLL (lower better)",
+  "inference": "player_id_base cluster paired bootstrap, 2000 reps, shared resample indices",
+  "practical_scale": 0.002
+ },
+ "e4": {
+  "arms": {
+   "mean": "h(zg) -- reproduces matrix BD3",
+   "meang": "h(mean of the 32 L2-normalised tokens)",
+   "softmax": "h(sum_t softmax(v.G_t) G_t), v zero-init",
+   "transformer": "1-layer transformer over the 32 tokens, mean pool, then h"
+  },
+  "primary": "softmax and transformer vs mean on test record NLL (2 contrasts, Holm)",
+  "secondary": "each of softmax/transformer vs frozen B",
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "decision": {
+   "signal": "(b)/(c) significantly better than (a) and at least close to B -> mean loses signal; trainable global readout (E5) worth doing",
+   "close": "all arms within noise of (a) -> frozen-32-vectors-on-B line closed",
+   "replay": "mean arm must reproduce the matrix BD3 within ~1e-3"
+  }
+ },
+ "e3": {
+  "block_input": "non-overlapping 30 s blocks cut inside each manifest segment, each encoded independently by the frozen encoder (block-local PE reset); residual segment tail kept as its own block",
+  "block_vector": "judgement-weighted token mean inside the block (512-d)",
+  "shared_between_heads": [
+   "block vector",
+   "log judgement mass",
+   "block duration",
+   "chart head/tail flags"
+  ],
+  "arms": {
+   "inv": "no order information at all (extra order feature columns are zero and receive no gradient; no causal mask); exactly invariant to internal-block permutations",
+   "order": "also sees time since chart head / time to chart tail as inputs, and a learnable additive bias over signed relative-time buckets t_j - t_i in attention"
+  },
+  "training": "both heads trained on real charts and real a995 BT labels; same train pair sample (cap 2M seed 0), same initialisation clone, same epoch/step budget, 3 head seeds; no synthetic labels, no shuffled-data training",
+  "primary": "A_order - A_inv on test record NLL (ensemble over head seeds; player-cluster paired bootstrap)",
+  "secondary": "A_order - B (frozen B), and the primary contrast within S_internal4",
+  "exploratory": [
+   "S_both_300_500",
+   "S_le120"
+  ],
+  "training_sufficiency_diagnostics": "train/val curves for both heads, final train loss, width-2x capacity sensitivity; if A_inv train loss is clearly not converged the contrast is reported as unreadable, not as 'order is useless'",
+  "positive_control": "synthetic labels: charts with >=8 full 30 s blocks, two permutations of the internal blocks, rule = max judgement mass of a block placed 60-120 s before the final block raises difficulty; A_order should learn, A_inv cannot (identical multiset -> identical score)",
+  "diagnostics": "inference-time shuffles of equal-length internal blocks and 60 s group swaps, on charts whose internal slots are all full 30 s blocks; A_inv must pass a numerical permutation-invariance check; shuffles are diagnostics and not a null distribution",
+  "gate_G3": {
+   "positive": "order-inv point < 0 and 95% CI upper < 0; if upper <= -0.002 also report the 0.002 practical scale",
+   "unresolved": "CI upper > -0.002 -> record unresolved; do not claim order information nor its absence",
+   "excluded": "CI inside +/-0.002 -> 'practical increment excluded within this block input / training budget', listing B-absorption, block-mean signal loss and head underfitting as alternatives"
+  },
+  "writing_rule": "the main result is stated only as 'does true block order improve a995 ranking on top of frozen B'; no claim that order information exists in general",
+  "position_weight_head": "only fitted if the main contrast shows a gain"
+ },
+ "pipeline_steps": [
+  "extract whole-chart embeddings + 32 global tokens",
+  "extract independent 30 s block states",
+  "refit frozen readout matrix (A, B, BD3z) on this host",
+  "dump B scores for train/val/test",
+  "fit E4 aggregation arms",
+  "fit E3 inv/order heads (3 seeds)",
+  "E3 positive control",
+  "E3 shuffle diagnostics",
+  "analysis + bootstrap"
+ ],
+ "provenance": "code hash / commands / checkpoints / per-chart scores stored under results/e3_e4/, run_config.json per component"
+}

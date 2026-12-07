@@ -1,0 +1,30 @@
+{
+ "checkpoint": "runs/d2v_e1_e3/canary/views_2.pt",
+ "checkpoint_kind": "views_2",
+ "checkpoint_step": 1,
+ "checkpoint_sha256": "272a5c20431dedb9f7a91b512e289fac50669adc50953e6a22bb76a90e177343",
+ "checkpoint_best_val": Infinity,
+ "task": "rank",
+ "n_channels": 19,
+ "channel_groups": [
+  "base",
+  "release",
+  "tempo",
+  "sv"
+ ],
+ "split_table": "data/processed/step1_h4c_s1.parquet",
+ "split_col": "split",
+ "max_windows": 24,
+ "n_test_charts": 1362,
+ "n_val_charts": 1534,
+ "n_windows_all": 16127,
+ "n_windows_used": 15729,
+ "coverage_mean": 0.9936311626410645,
+ "repeat_eval": 2,
+ "repeat_max_abs_diff": 0.0,
+ "nll_test_first": 0.7233007745924509,
+ "nll_test_last": 0.7233007745924509,
+ "repeat_nll_diff": 0.0,
+ "git_rev": "0158f9c",
+ "config_sha256": "fc5a75068c506ae4aafb3fa6f6874144c1ad4b389a7042fde6433f8fc7b51830"
+}

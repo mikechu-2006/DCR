@@ -1,0 +1,28 @@
+{
+ "args": {
+  "core": "results/d2v_e1_e3/h4c/a20d/history_core_scores/s1/core_test_e2.parquet",
+  "sunny": "results/d2v_e1_e3/h4c/a20d/history_core_scores/s1/sunny_curves_test.jsonl",
+  "d_sunny": "results/d2v_e1_e3/h4c/a20d/history_core_scores/s1/d_sunny.json",
+  "x_e0": "results/d2v_e1_e3/h4c/a20d/history_core_scores/s1/x_e0_threshold_test.parquet",
+  "x_e2": "results/d2v_e1_e3/h4c/a20d/history_core_scores/s1/x_e2_threshold_test.parquet",
+  "history_core": "results/d2v_e1_e3/h4c/a20d/history_core/s1/history_core.json",
+  "paired_mean": "results/d2v_e1_e3/h4c/a20d/history_core/s1/paired_mean.json",
+  "paired_threshold": "results/d2v_e1_e3/h4c/a20d/history_core/s1/paired_threshold.json",
+  "pilot_windows": "results/d2v_e1_e3/h4c/a20d/threshold_probe/s1/sunny_diag/window_inst_sunny.parquet",
+  "pilot_manifest": "results/d2v_e1_e3/h4c/a20d/threshold_probe/s1/sunny_diag/graph_manifest.jsonl",
+  "split_table": "data/processed/step1_h4c_s1.parquet",
+  "out_dir": "results/d2v_e1_e3/h4c/a20d/local_diag",
+  "sections": "1,2,3,4",
+  "n_boot": 2000,
+  "seed": 0
+ },
+ "sections": [
+  "1",
+  "2",
+  "3",
+  "4"
+ ],
+ "delta": 0.035,
+ "python": "3.13.9",
+ "elapsed_sec": 88.7
+}

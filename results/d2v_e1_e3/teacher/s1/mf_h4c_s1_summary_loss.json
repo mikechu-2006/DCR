@@ -1,0 +1,213 @@
+{
+  "runs": {
+    "bias+mf_dot_dim8": {
+      "variant": "bias+mf_dot_dim8",
+      "args": {
+        "tag": "h4c_s1",
+        "target": "loss",
+        "label_shift": 0.0,
+        "models": "bias,mf_dot",
+        "dim": 8,
+        "epochs": 60,
+        "lr": 0.02,
+        "wd": 0.0001,
+        "batch": 8192,
+        "features": "F0",
+        "entity": "player",
+        "seed": 0,
+        "out_prefix": "mf",
+        "proc_dir": "data/processed",
+        "out_dir": "results/d2v_e1_e3/teacher/s1",
+        "train_path": "results/d2v_e1_e3/teacher/s1/teacher_fit_table.parquet",
+        "split_col": "split",
+        "eval_every": 20,
+        "rank_loss": "none",
+        "rank_weight": 0.1,
+        "rank_beta": 1.0,
+        "rank_ties": "skip",
+        "p_drift": "none",
+        "chart_content": "none",
+        "restrict_to_content": "off",
+        "content_path": "data/processed/chart_content_cm3p.parquet",
+        "content_dim": 64,
+        "content_reduce": "pca",
+        "content_eval_heldout": false,
+        "d_constraint": "none",
+        "d_logit_wd": null,
+        "c_logit_wd": null,
+        "c_init_std": null,
+        "drop_bias": "none",
+        "d_init_std": null,
+        "device": "cpu",
+        "threads": 0,
+        "save_preds": true
+      },
+      "mechanism": {
+        "p_drift": "none",
+        "d_constraint": "none",
+        "d_init_std": 0.05,
+        "by_model": {
+          "bias": {
+            "d_constraint": "none",
+            "c_constraint": "none",
+            "c_eff_wd": 0.0,
+            "d_logit_wd": 0.0001,
+            "c_logit_wd": 0.0001,
+            "weight_decay": {
+              "b0": 0.0001,
+              "bu": 0.0001,
+              "bm": 0.0001
+            },
+            "no_decay": []
+          },
+          "mf_dot": {
+            "d_constraint": "none",
+            "c_constraint": "none",
+            "c_eff_wd": 0.0,
+            "d_logit_wd": 0.0001,
+            "c_logit_wd": 0.0001,
+            "weight_decay": {
+              "b0": 0.0001,
+              "bu": 0.0001,
+              "bm": 0.0001,
+              "P": 0.0001,
+              "C": 0.0001
+            },
+            "no_decay": []
+          }
+        }
+      },
+      "engine": {
+        "name": "torch",
+        "version": "2.13.0+cpu",
+        "device": "cpu",
+        "threads": 8,
+        "deterministic_algorithms": true
+      },
+      "split": {
+        "from": "step1",
+        "col": "split",
+        "spec": null,
+        "unit": "pair",
+        "n_units": 1895913,
+        "n_test_units": 109033,
+        "observed_test_frac": 0.05750949542515928,
+        "rows": {
+          "train": 437154,
+          "test": 109135,
+          "dropped": 1351787
+        }
+      },
+      "sizes": {
+        "train_plays": 437154,
+        "test_plays": 109135,
+        "dropped_rows": 1351787,
+        "n_entities": 11819,
+        "n_items": 13651,
+        "train_rows_in_vocab": 437154,
+        "test_rows_covered": 109135
+      },
+      "label": {
+        "shift": 0.0,
+        "definition": "log(shift + exp(step0_loss)) = log(1+shift-ACC)"
+      },
+      "content": null,
+      "time_drift": null,
+      "results": {
+        "bias": {
+          "n_scored": 109135,
+          "coverage": 1.0,
+          "rmse": 0.714884,
+          "mae": 0.574169,
+          "spearman": 0.686215,
+          "pp_p50": 0.640621,
+          "pp_p90": 2.594705,
+          "pp_mean": 1.074305,
+          "pp_gt1_frac": 0.329848,
+          "pp_gt5_frac": 0.024942
+        },
+        "mf_dot": {
+          "n_scored": 109135,
+          "coverage": 1.0,
+          "rmse": 0.678859,
+          "mae": 0.537756,
+          "spearman": 0.730192,
+          "pp_p50": 0.587542,
+          "pp_p90": 2.454329,
+          "pp_mean": 1.011457,
+          "pp_gt1_frac": 0.304696,
+          "pp_gt5_frac": 0.023347
+        }
+      },
+      "degeneracy": {
+        "bias": {
+          "C_neg_count": 54477,
+          "C_numel": 109208,
+          "C_neg_frac": 0.498837,
+          "charts_with_neg_C": 13599,
+          "charts_total": 13651,
+          "C_min": -0.2297,
+          "C_max": 0.213367
+        },
+        "mf_dot": {
+          "C_neg_count": 55898,
+          "C_numel": 109208,
+          "C_neg_frac": 0.511849,
+          "charts_with_neg_C": 13631,
+          "charts_total": 13651,
+          "C_min": -1.313852,
+          "C_max": 1.817266
+        }
+      },
+      "preds_path": "results/d2v_e1_e3/teacher/s1/mf_h4c_s1_preds_loss.npz",
+      "checks": [
+        {
+          "name": "pair_never_crosses_split",
+          "ok": true,
+          "detail": "0 个划分单位同时出现在两侧 (train 侧 1,786,880 / test 侧 109,033)"
+        },
+        {
+          "name": "train_and_test_disjoint",
+          "ok": true,
+          "detail": "train rows on a held-out pair = 0; test rows on a held-out pair = 109,135/109,135"
+        },
+        {
+          "name": "test_pair_frac",
+          "ok": true,
+          "detail": "未找到 step1 报告 json：只记录观测 test 单位占比 5.7509%（109,033/1,895,913）"
+        },
+        {
+          "name": "loss_in_range",
+          "ok": true,
+          "detail": "test(h4c_s1) loss in [-6.2144, -2.3026] (no per-tag range registered)"
+        },
+        {
+          "name": "vocab_from_train_only",
+          "ok": true,
+          "detail": "11,819 entities / 13,651 items == unique train ids"
+        },
+        {
+          "name": "determinism_selftest",
+          "ok": true,
+          "detail": "same seed -> bitwise identical parameters on a synthetic training path"
+        },
+        {
+          "name": "coverage_reported",
+          "ok": true,
+          "detail": "2 result blocks carry coverage + n_scored"
+        },
+        {
+          "name": "no_test_leak",
+          "ok": true,
+          "detail": "training rows used = 437,154; of those on a held-out pair = 0; test tensors never enter the optimiser"
+        },
+        {
+          "name": "npz_matches_summary",
+          "ok": true,
+          "detail": "bias:ok mf_dot:ok"
+        }
+      ],
+      "seconds": 94.8
+    }
+  }
+}

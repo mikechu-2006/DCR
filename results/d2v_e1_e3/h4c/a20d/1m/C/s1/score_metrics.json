@@ -1,0 +1,31 @@
+{
+ "checkpoint": "runs/d2v_e1_e3/h4c/a20d/train/C/s1/last.pt",
+ "checkpoint_kind": "last",
+ "checkpoint_step": 19801,
+ "checkpoint_sha256": "f9e6bf5f4da52de96385b7ba036e98d4957ecb58c2ef22c117899603284d5f19",
+ "checkpoint_best_val": Infinity,
+ "task": "rank",
+ "n_channels": 20,
+ "channel_groups": [
+  "base",
+  "release",
+  "tempo",
+  "sv",
+  "kiai"
+ ],
+ "split_table": "data/processed/step1_h4c_s1.parquet",
+ "split_col": "split",
+ "max_windows": 24,
+ "n_test_charts": 1362,
+ "n_val_charts": 1534,
+ "n_windows_all": 16127,
+ "n_windows_used": 15729,
+ "coverage_mean": 0.9936311626410645,
+ "repeat_eval": 2,
+ "repeat_max_abs_diff": 0.0,
+ "nll_test_first": 0.5717632493183307,
+ "nll_test_last": 0.5717632493183307,
+ "repeat_nll_diff": 0.0,
+ "git_rev": "0158f9c",
+ "config_sha256": "69e347aabc77ceaf122d7a6e041c9ce362573cd6ca05233686d99ebc4aa3304b"
+}

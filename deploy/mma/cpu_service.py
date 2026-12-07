@@ -1,5 +1,6 @@
 """Loopback CPU encoder for the MMA Reform plugin. Run with --help for setup."""
 from argparse import ArgumentParser
+from contextlib import closing
 from hashlib import file_digest, md5
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -7,6 +8,7 @@ import math
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -14,6 +16,11 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+if not __package__:
+    sys.path.insert(0, str(ROOT))
+from deploy.mma.h4c_heads import CHECKPOINT
+from deploy.mma.h4c_inference import D_CONTRACT, apply_head, external_features
+
 DEFAULT_ORIGINS = (
     "http://localhost:24050", "http://127.0.0.1:24050",
     "http://localhost:24061", "http://127.0.0.1:24061",
@@ -71,6 +78,8 @@ class Encoders:
         self.args = args
         self.manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
         self.lock = threading.Lock()
+        if self.manifest.get("schema") not in (1, 2):
+            raise ValueError("Unsupported Reform release manifest")
         self.paths = {
             "DCR": args.d2v_checkpoint,
             "CM3P_ext": args.cm3p_dir / "model.safetensors",
@@ -96,14 +105,16 @@ class Encoders:
     def run(self, command, env=None):
         subprocess.run(command, cwd=ROOT, env=env or self.env, check=True, timeout=480)
 
-    def features(self, method, rate, body, checkpoint, contract):
-        cfg = self.manifest["methods"].get(method, {}).get("encoder", {})
+    def features(self, method, rate, body, checkpoint, contract, model):
+        entry = self.manifest["methods"].get(method, {})
+        cfg = entry.get("encoder", {})
         if method not in self.paths or contract != cfg.get("contract") or checkpoint != cfg.get("checkpoint_sha256"):
             raise ValueError("Unknown method or incompatible encoder")
+        parameters = entry.get("parameters")
+        if parameters is not None and model != entry["id"]:
+            raise ValueError("Local service and overlay use different scoring heads")
         self.verify_checkpoint(method, checkpoint)
-        rendered, _ = at_rate(body, rate)
-        import pandas as pd
-
+        rendered, text = at_rate(body, rate)
 
         with TemporaryDirectory(prefix="dcr-reform-") as directory:
             folder = Path(directory)
@@ -123,6 +134,15 @@ class Encoders:
             sunny = output.get("sunny_star")
             if sunny is None or not math.isfinite(sunny) or not math.isfinite(overall):
                 raise ValueError("Chart did not produce valid difficulty features")
+            if contract == D_CONTRACT:
+                result = subprocess.run([sys.executable, "-m", "deploy.mma.h4c_inference",
+                                         "--chart", str(osu), "--checkpoint", str(self.paths[method])],
+                                        cwd=ROOT, env=self.env, capture_output=True, text=True,
+                                        check=True, timeout=480)
+                d = json.loads(result.stdout.splitlines()[-1])["d"]
+                extras = external_features(text, overall, sunny)
+                return {"score": float(apply_head(parameters, [d, *extras], float32=True)),
+                        "model": model}
             if method == "DCR":
                 ids = folder / "ids.txt"
                 ids.write_text("1\n")
@@ -142,16 +162,55 @@ class Encoders:
                           "--mania-columns", "off", "--windows", "off", "--audio", "off",
                           "--infer-batch", "8", "--device", "cpu", "--core-audit", "0",
                           "--out", str(out)])
+            import pandas as pd
+
             table = pd.read_parquet(out)
             if len(table) != 1 or int(table.iloc[0].beatmap_id) != 1 or not table.iloc[0].checksum_ok:
                 raise RuntimeError("Encoder did not return this chart")
             features = [float(x) for x in table.iloc[0].embedding] + [overall, sunny]
             if len(features) != 514 or not all(math.isfinite(x) for x in features):
                 raise RuntimeError("Encoder returned an invalid feature vector")
-            return features
+            if parameters is not None:
+                return {"score": float(apply_head(parameters, features)), "model": model}
+            return {"features": features}
 
 
-def handler(encoders, origins):
+class SharedScores:
+    def __init__(self, path):
+        self.path = path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("CREATE TABLE IF NOT EXISTS scores (identity TEXT PRIMARY KEY, score REAL NOT NULL)")
+
+    def get(self, identity):
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute("SELECT score FROM scores WHERE identity = ?", (identity,)).fetchone()
+        return None if row is None else row[0]
+
+    def put(self, identity, score):
+        if not math.isfinite(score):
+            raise ValueError("Calculation returned an invalid score")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT OR REPLACE INTO scores VALUES (?, ?)", (identity, score))
+
+
+def request_identity(query, manifest):
+    params = parse_qs(query)
+    method, checksum, rate, contract, checkpoint, model = (
+        params.get(key, [""])[0] for key in ("method", "md5", "rate", "contract", "checkpoint", "model"))
+    rate = float(rate)
+    if not 0.5 <= rate <= 2 or not re.fullmatch("[0-9a-f]{32}", checksum):
+        raise ValueError("Invalid chart checksum or rate")
+    entry = manifest["methods"].get(method, {})
+    encoder = entry.get("encoder", {})
+    if (not encoder or contract != encoder["contract"] or checkpoint != encoder["checkpoint_sha256"]
+            or (entry["id"] if "parameters" in entry else "") != model):
+        raise ValueError("The companion and the overlay must use the same release")
+    return {"method": method, "md5": checksum, "rate": rate, "contract": contract,
+            "checkpoint": checkpoint, "model": model}
+
+
+def handler(encoders, origins, scores):
     class Handler(BaseHTTPRequestHandler):
         def origin(self):
             host = self.headers.get("Host")
@@ -168,7 +227,7 @@ def handler(encoders, origins):
                 self.send_header("Access-Control-Allow-Origin", origin)
                 self.send_header("Vary", "Origin")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type")
-                self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
                 self.send_header("Access-Control-Allow-Private-Network", "true")
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -181,6 +240,26 @@ def handler(encoders, origins):
 
         def do_OPTIONS(self):
             self.send(204 if self.origin() is not False else 403)
+
+        def do_GET(self):
+            url = urlsplit(self.path)
+            if self.origin() is False:
+                self.send(403, {"error": "Overlay origin is not allowed"})
+                return
+            if url.path != "/score":
+                self.send(404, {"error": "Unknown endpoint"})
+                return
+            try:
+                request = request_identity(url.query, encoders.manifest)
+                score = scores.get(json.dumps(request, sort_keys=True)) if request["model"] else None
+                if score is None:
+                    self.send(404, {"error": "Score is not cached"})
+                else:
+                    self.send(200, {**request, "score": score})
+            except ValueError as error:
+                self.send(400, {"error": str(error)})
+            except sqlite3.Error:
+                self.send(503, {"error": "Unable to read the local score database"})
 
         def do_POST(self):
             url = urlsplit(self.path)
@@ -197,29 +276,35 @@ def handler(encoders, origins):
                 size = int(self.headers.get("Content-Length", "0"))
                 if not 0 < size <= MAX_BODY:
                     raise ValueError("Missing or oversized .osu")
-                params = parse_qs(url.query)
-                method, expected, rate_text, contract, checkpoint = (
-                    params.get(k, [""])[0] for k in ("method", "md5", "rate", "contract", "checkpoint"))
-                rate = float(rate_text)
-                if not 0.5 <= rate <= 2:
-                    raise ValueError("Rate must be between 0.5 and 2")
+                request = request_identity(url.query, encoders.manifest)
+                identity = json.dumps(request, sort_keys=True)
                 self.connection.settimeout(15)
                 chart = self.rfile.read(size)
                 self.connection.settimeout(None)
-                if len(chart) != size or md5(chart).hexdigest() != expected:
+                if len(chart) != size or md5(chart).hexdigest() != request["md5"]:
                     raise ValueError("Chart checksum does not match the request")
+                cached = scores.get(identity) if request["model"] else None
+                if cached is not None:
+                    self.send(200, {**request, "score": cached})
+                    return
                 if not encoders.lock.acquire(blocking=False):
-                    self.send(409, {"error": "CPU service is busy. Retry once the current calculation finishes."})
+                    self.send(409, {"error": "Another chart is being calculated. Try again shortly."})
                     return
                 try:
-                    features = encoders.features(method, rate, chart, checkpoint, contract)
+                    cached = scores.get(identity) if request["model"] else None
+                    if cached is not None:
+                        result = {"score": cached}
+                    else:
+                        result = encoders.features(request["method"], request["rate"], chart,
+                                                   request["checkpoint"], request["contract"], request["model"])
+                        if request["model"]:
+                            scores.put(identity, result["score"])
                 finally:
                     encoders.lock.release()
-                self.send(200, {"method": method, "md5": expected, "rate": rate, "contract": contract,
-                                "checkpoint": checkpoint, "features": features})
+                self.send(200, {**request, **result})
             except (ValueError, TimeoutError) as error:
                 self.send(400, {"error": str(error)})
-            except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+            except (OSError, RuntimeError, sqlite3.Error, subprocess.SubprocessError) as error:
                 print(f"CPU calculation failed: {error} {getattr(error, 'stderr', '') or ''}", file=sys.stderr, flush=True)
                 self.send(503, {"error": "CPU encoder failed. See the local service log."})
 
@@ -228,23 +313,31 @@ def handler(encoders, origins):
 
 def main():
     parser = ArgumentParser(description=__doc__)
-    release = ROOT / "data/reform/mma_release"
+    release = ROOT / "data/reform/mma_release_h4c"
     manifest = release / "DCR-Reform-tosu/reform-data/manifest.json"
-    legacy_manifest = release / "DCR Reform for tosu/reform-data/manifest.json"
-    if not manifest.is_file() and legacy_manifest.is_file():
-        manifest = legacy_manifest
     parser.add_argument("--manifest", type=Path, default=manifest)
-    parser.add_argument("--d2v-checkpoint", type=Path, default=ROOT / "data2vec_main/runs/product/a20_full/checkpoints/last.pt")
+    parser.add_argument("--score-db", type=Path, default=ROOT / "data/reform/mma_local_scores.sqlite3")
+    parser.add_argument("--d2v-checkpoint", type=Path)
     parser.add_argument("--cm3p-dir", type=Path, default=ROOT / ".cache/cm3p_model_26cc694")
     parser.add_argument("--cm3p-python", type=Path, default=ROOT / ".cache/cm3p_venv/bin/python")
     parser.add_argument("--minacalc-lib", type=Path, default=ROOT / "external/minacalc-standalone/build/libminacalc.so")
     parser.add_argument("--node", default="node")
-    parser.add_argument("--threads", type=int, default=min(os.cpu_count() or 1, 8))
+    parser.add_argument("--threads", type=int, default=min(os.cpu_count() or 1, 2))
     parser.add_argument("--origin", action="append", default=[], help="Additional browser origin for a custom tosu port")
     args = parser.parse_args()
     if args.threads < 1:
         parser.error("--threads must be positive")
-    service = ThreadingHTTPServer(("127.0.0.1", PORT), handler(Encoders(args), {*DEFAULT_ORIGINS, *args.origin}))
+    if not args.manifest.is_file():
+        parser.error(f"release manifest not found: {args.manifest}; pass --manifest for another bundle")
+    if args.d2v_checkpoint is None:
+        data = json.loads(args.manifest.read_text(encoding="utf-8"))
+        contract = data["methods"]["DCR"]["encoder"]["contract"]
+        args.d2v_checkpoint = (
+            CHECKPOINT if contract == D_CONTRACT else
+            ROOT / "data2vec_main/runs/product/a20_full/checkpoints/last.pt"
+        )
+    service = ThreadingHTTPServer(("127.0.0.1", PORT),
+                                  handler(Encoders(args), {*DEFAULT_ORIGINS, *args.origin}, SharedScores(args.score_db)))
     print(f"DCR Reform CPU service at http://127.0.0.1:{PORT}", flush=True)
     with service:
         service.serve_forever()

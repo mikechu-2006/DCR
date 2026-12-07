@@ -78,8 +78,9 @@ say "2/6 dependencies"
 if [ "${SKIP_INSTALL:-0}" = "1" ]; then
   echo "SKIP_INSTALL=1 -- not touching pip"
 else
-  # deliberately NOT 'pip install -r requirements.txt': that pins a CPU torch and belongs to
-  # pipeline B.  The inference-side list is requirements-cm3p.txt; its two load-bearing pins:
+  # deliberately NOT 'pip install -r requirements.txt': it is the shared list and has no torch.
+  # GPU torch is pinned in requirements-gpu.txt; this script only installs the inference subset.
+  # The inference-side list is requirements-cm3p.txt; its two load-bearing pins:
   #   * transformers -- only 4.42-4.57 has processing_utils.CommonKwargs (<=4.41 lacks it,
   #     >=5.0 removed it, same ImportError either way; the old ">=4.48" here allowed 5.x);
   #   * hydra-core -- CM3P's config.py imports 'hydra' at module level and

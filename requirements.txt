@@ -1,21 +1,19 @@
-# DenseConstantRegressor — Python dependencies
-# Verified against Python 3.13.9 (see README section 7 "Reproduction").
+# DCR 共享依赖 —— 本文件不含 torch。
 #
-#   pip install -r requirements.txt
+# 按机器选一个叶子文件（二者都会 -r 本文件）：
+#   CPU（复现 step2 数字）    pip install -r requirements-cpu.txt   # torch 2.13.0+cpu
+#   GPU（HPC A800 / 云主机）  pip install -r requirements-gpu.txt   # torch 2.5.1+cu124 + CM3P 侧
+#   只跑 CM3P 推理、机器已有可用 torch 时：pip install -r requirements-cm3p.txt
 #
-# torch: the reference runs used the CPU build. For CUDA, install the wheel that
-# matches your DRIVER, not the newest release -- the wheel's CUDA major must be <=
-# what the driver supports, or torch.cuda dies with "driver too old":
-#   driver >= r580 (CUDA 13)   -> pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cu130
-#   driver r525..r57x (CUDA 12)-> pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
-#   (there is NO 2.12/2.13 cu128 build -- cu128 stops at 2.11.0)
-# The HKUST-GZ A800 partition i64m1tga800u MIXES drivers 570.86.10 and 590.48.01, and
-# Slurm picks the node, so the cluster env must use the cu128 build -- see
-# requirements-cm3p.txt. This pin stays the CPU reference (2.13.0+cpu) that the
-# docs' step2 numbers were produced with.
-# The step2 trainer honours --device auto (CUDA when present, else CPU).
+# 为什么把 torch 拆出去
+#   旧版本这里钉的是 torch==2.13.0（CPU wheel）。在 GPU 机器上直接
+#   `pip install -r requirements.txt` 会用 CPU 版覆盖镜像自带的 CUDA torch，
+#   torch.cuda.is_available() 随后静默变 False，报错出现在很远的地方。
+#   现在共享文件里没有 torch，"在 GPU 机上装到 CPU torch" 从注释提醒变成了结构上不可能。
+#
+# 其余版本是 step2 数字的复现口径（Python 3.13 + CPU），见 README「复现」。
+# GPU 环境实测：Python 3.11.9 / torch 2.5.1+cu124 / transformers 4.55.0。
 
-# PyYAML: dcr/ 编排层读 configs/*.yaml（step 脚本本身不依赖它）
 PyYAML==6.0.3
 
 numpy==2.3.5
@@ -23,19 +21,3 @@ pandas==2.3.3
 pyarrow==21.0.0
 scipy==1.16.3
 matplotlib==3.10.6
-torch==2.13.0
-
-# ---------------------------------------------------------------------------
-# Pipeline A (the CM3P beatmap tower, scripts/step0c_chart_content.py --source osu-dir) is
-# NOT installed from this file.  It lives in its own env file -- requirements-cm3p.txt --
-# because it needs a CUDA build of torch, transformers==4.55.0 and hydra-core, while this file
-# stays the verified pipeline-B env (CPU torch; pipeline B must not import transformers, see
-# docs/cm3p_step2_integration_plan.md section 5).
-#
-#   pip install -r requirements-cm3p.txt        # GPU box / HPC login node
-#
-# The hydra-core entry there is the one that bites: it surfaces as "No module named 'hydra'"
-# the first time step0c imports upstream's BeatmapFilesDataset, because CM3P's config.py
-# imports hydra at module level even though the embed path never uses Hydra.
-# Setup walkthrough: docs/cm3p_hpc_slurm.md section 1.
-

@@ -1,0 +1,8 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[data] maps=20,832 (content coverage 99.5% of step1 maps) train_rows=546,176 test_rows=136,670
+[pairs] train 10,464,852 (36,904,129 comparisons) | test 501,156 (3,517,875)
+[val] 10088 fit players / 2537 val players; fit pairs 9,080,454, val pairs 3,875,597
+[linear] lam=0.001 fit_nll=0.57698 val_nll=0.57298
+[linear] lam=0.01 fit_nll=0.58856 val_nll=0.58412
+[linear] lam=0.1 fit_nll=0.60121 val_nll=0.59624
+[done] test_nll=0.58647 bits=0.1539 beta=0.815 -> scores_track_trackg2.parquet / scores_track_trackg2.json (606.7s)

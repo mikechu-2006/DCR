@@ -1,0 +1,42 @@
+[01:37:07] host=gpu1-38 job=14209648 splits=val limit=0 out=data/processed/h4c_a20d_token_states
+[encoder] cfg source=checkpoint channels=20 groups=base,release,tempo,sv,kiai
+[encoder] ckpt channels old=20 new=20 expanded=False
+[encoder] init=d2v freeze=all k=0 trainable=0
+[extract] split=val charts=1534
+[extract] val 200/1534 charts 10.4 charts/s tokens=156855
+[extract] val 400/1534 charts 9.5 charts/s tokens=365885
+[extract] val 600/1534 charts 9.3 charts/s tokens=582408
+[extract] val 800/1534 charts 9.1 charts/s tokens=801796
+[extract] val 1000/1534 charts 9.2 charts/s tokens=1002195
+[extract] val 1200/1534 charts 9.2 charts/s tokens=1226930
+[extract] val 1400/1534 charts 9.2 charts/s tokens=1441902
+[extract] val 1534/1534 charts 9.1 charts/s tokens=1639106
+[extract] val done {"split": "val", "n_charts": 1534, "n_windows": 15327, "n_positions": 1639106, "n_events": 2244597, "p_mass": 2244597.0, "dtype": "fp16", "h_bytes": 1678444544, "index_rows": 1639106, "elapsed_sec": 169.5}
+{
+ "train": {
+  "split": "train",
+  "n_charts": 13358,
+  "n_windows": 127794,
+  "n_positions": 13419518,
+  "n_events": 18497727,
+  "p_mass": 18497727.0,
+  "dtype": "fp16",
+  "h_bytes": 13741586432,
+  "index_rows": 13419518,
+  "elapsed_sec": 1114.3
+ },
+ "val": {
+  "split": "val",
+  "n_charts": 1534,
+  "n_windows": 15327,
+  "n_positions": 1639106,
+  "n_events": 2244597,
+  "p_mass": 2244597.0,
+  "dtype": "fp16",
+  "h_bytes": 1678444544,
+  "index_rows": 1639106,
+  "elapsed_sec": 169.5
+ }
+}
+[extract] done; qc issues=0
+[01:40:03] DONE job=14209648

@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520mm" height="270mm" viewBox="0 0 1560 810"
+     role="img" aria-labelledby="title description">
+  <title id="title">Two ways to read the same chart</title>
+  <desc id="description">Score each four-key chart independently with either the data2vec audio-style
+    pipeline or CM3P_ext linear. The project pretrains the data2vec chart encoder by predicting representations
+    from an unmasked teacher at masked positions, then freezes it for head fitting.
+    CM3P pretraining matches chart and metadata embeddings contrastively. Both frozen chart encoders feed
+    separate linear heads alongside Sunny and MinaCalc features. Pairwise player NLL fits the two heads.
+    The selected estimator's score is calibrated for display as a Reform rating.</desc>
+  <defs>
+    <marker id="arrow-ink" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"
+            markerUnits="userSpaceOnUse">
+      <path d="M1 1 L8 5 L1 9" fill="none" stroke="#263b4a" stroke-width="2"/>
+    </marker>
+    <marker id="arrow-train" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"
+            markerUnits="userSpaceOnUse">
+      <path d="M1 1 L8 5 L1 9" fill="none" stroke="#484599" stroke-width="2"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"
+            markerUnits="userSpaceOnUse">
+      <path d="M1 1 L8 5 L1 9" fill="none" stroke="#006d64" stroke-width="2"/>
+    </marker>
+    <style>
+      text { font-family: 'Nimbus Sans', 'Liberation Sans', sans-serif; fill: #192b37; }
+      .title { font-size: 48px; font-weight: 700; }
+      .model { font-size: 32px; font-weight: 700; }
+      .label { font-size: 24px; font-weight: 700; }
+      .detail { font-size: 20px; fill: #394f5c; }
+      .caption { font-size: 19px; fill: #394f5c; }
+      .eyebrow { font-size: 16px; font-weight: 700; letter-spacing: 1.35px; }
+      .ink-line { fill: none; stroke: #263b4a; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+      .flow { marker-end: url(#arrow-ink); }
+      .supervision { fill: none; stroke: #484599; stroke-width: 2.8; stroke-linecap: round;
+                     stroke-dasharray: 5 6; marker-end: url(#arrow-train); }
+      .teal { fill: #006d64; }
+      .amber { fill: #9a430a; }
+      .purple { fill: #484599; }
+      .white { fill: #ffffff; }
+      .light { fill: #dbe7ec; }
+      .node { fill: #ffffff; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect width="1560" height="810" fill="#f7f9fa"/>
+  <text x="27" y="68" class="title">Two ways to read the same chart</text>
+  <path d="M28 98 H1532" stroke="#a7b1b3" stroke-width="1.5"/>
+
+  <!-- Each horizontal row is an estimator that can score either chart. -->
+  <rect x="247" y="121" width="1081" height="268" rx="14" fill="#dbf3ee" stroke="#85c9ba" stroke-width="1.5"/>
+  <rect x="247" y="425" width="1081" height="268" rx="14" fill="#fff0df" stroke="#dfb48c" stroke-width="1.5"/>
+  <path d="M267 143 V171" stroke="#006d64" stroke-width="5" stroke-linecap="round"/>
+  <path d="M267 447 V475" stroke="#9a430a" stroke-width="5" stroke-linecap="round"/>
+  <text x="282" y="169" class="model teal">data2vec audio-style pipeline</text>
+  <text x="282" y="473" class="model amber">CM3P_ext linear</text>
+
+  <!-- a20d pretraining: the student predicts full-context targets at masked positions. -->
+  <g aria-label="a20d pretraining diagram">
+    <rect x="273" y="186" width="714" height="79" rx="9" fill="#bae6da"/>
+    <text x="287" y="210" class="eyebrow teal">OUR SELF-SUPERVISED PRETRAINING</text>
+    <text x="287" y="242" class="label">Predict masked representations</text>
+    <g transform="translate(681 201)">
+      <rect width="23" height="21" rx="3" fill="#83b7a8"/>
+      <rect x="28" width="23" height="21" rx="3" fill="#f6faf7" stroke="#006d64" stroke-dasharray="3 2"/>
+      <rect x="56" width="23" height="21" rx="3" fill="#f6faf7" stroke="#006d64" stroke-dasharray="3 2"/>
+      <rect x="84" width="23" height="21" rx="3" fill="#83b7a8"/>
+    </g>
+    <path d="M802 211 H832" fill="none" stroke="#006d64" stroke-width="2.5" marker-end="url(#arrow-teal)"/>
+    <g transform="translate(845 201)">
+      <rect width="23" height="21" rx="3" fill="#a9cbbc"/>
+      <rect x="28" width="23" height="21" rx="3" fill="#006d64"/>
+      <rect x="56" width="23" height="21" rx="3" fill="#006d64"/>
+      <rect x="84" width="23" height="21" rx="3" fill="#a9cbbc"/>
+    </g>
+    <text x="734" y="249" text-anchor="middle" class="caption">Masked input</text>
+    <text x="899" y="249" text-anchor="middle" class="caption">Teacher targets</text>
+    <text x="1003" y="216" class="detail">Teacher sees</text>
+    <text x="1003" y="240" class="detail">the full sequence.</text>
+    <path d="M627 266 V280" fill="none" stroke="#006d64" stroke-width="2.5" marker-end="url(#arrow-teal)"/>
+  </g>
+
+  <!-- CM3P pretraining: chart and matching metadata embeddings form the positive pair. -->
+  <g aria-label="CM3P contrastive pretraining diagram">
+    <rect x="273" y="490" width="714" height="79" rx="9" fill="#ffdbb1"/>
+    <text x="287" y="514" class="eyebrow amber">PRETRAINING</text>
+    <text x="287" y="546" class="label">Match charts with their metadata</text>
+    <rect x="683" y="502" width="45" height="28" rx="4" fill="#fff9ee" stroke="#9a430a" stroke-width="1.5"/>
+    <path d="M692 523 V511 M701 523 V516 M710 523 V511 M719 523 V514" stroke="#9a430a" stroke-width="2.8"/>
+    <path d="M732 516 H808" stroke="#9a430a" stroke-width="2.8"/>
+    <circle cx="768" cy="516" r="8.5" fill="#9a430a"/>
+    <path d="M764 516 L767 519 L772 513" fill="none" stroke="#fff9ee" stroke-width="1.75"/>
+    <g fill="#fff9ee" stroke="#b88956" stroke-width="1.25">
+      <rect x="813" y="502" width="44" height="28" rx="4" stroke="#9a430a" stroke-width="2"/>
+      <rect x="862" y="502" width="44" height="28" rx="4"/>
+      <rect x="911" y="502" width="44" height="28" rx="4"/>
+    </g>
+    <path d="M822 510 H847 M822 517 H843 M822 523 H838" stroke="#9a430a" stroke-width="2"/>
+    <path d="M871 510 H896 M871 517 H891 M871 523 H888 M920 510 H945 M920 517 H940 M920 523 H932"
+          stroke="#b88956" stroke-width="1.8"/>
+    <text x="706" y="555" text-anchor="middle" class="caption">Chart</text>
+    <text x="884" y="555" text-anchor="middle" class="caption">Metadata candidates</text>
+  </g>
+
+  <!-- Common chart input and routing. -->
+  <g aria-label="Score each chart independently">
+    <rect x="27" y="340" width="165" height="140" rx="12" fill="#294965"/>
+    <g transform="translate(76 356)">
+      <rect width="67" height="29" rx="3" fill="#334d5b" stroke="#78929d"/>
+      <path d="M16.75 2 V27 M33.5 2 V27 M50.25 2 V27" stroke="#78929d"/>
+      <path d="M4 12 H13 M21 20 H30 M38 20 H47 M54 8 H63" stroke="#c9e5dc" stroke-width="3"/>
+    </g>
+    <text x="109.5" y="411" class="label white" text-anchor="middle">Score each</text>
+    <text x="109.5" y="435" class="label white" text-anchor="middle">chart</text>
+    <text x="109.5" y="458" class="label white" text-anchor="middle" style="font-size:21px">independently</text>
+  </g>
+  <path d="M192 410 H218 V325 H273" class="ink-line flow"/>
+  <path d="M218 410 V629 H273" class="ink-line flow"/>
+  <circle cx="218" cy="410" r="4.5" fill="#263b4a"/>
+
+  <!-- a20d inference -->
+  <g stroke="#a3c6ba">
+    <rect x="273" y="282" width="202" height="86" rx="9" class="node"/>
+    <rect x="506" y="282" width="242" height="86" rx="9" class="node"/>
+    <rect x="778" y="282" width="210" height="86" rx="9" class="node"/>
+    <rect x="1018" y="282" width="178" height="86" rx="9" fill="#006d64" stroke="#006d64"/>
+  </g>
+  <text x="374" y="319" class="label" text-anchor="middle">20-channel</text>
+  <text x="374" y="347" class="detail" text-anchor="middle">time series</text>
+  <text x="627" y="319" class="label" text-anchor="middle">data2vec encoder</text>
+  <text x="627" y="347" class="detail" text-anchor="middle">Frozen for head fitting</text>
+  <text x="883" y="319" class="label" text-anchor="middle">Chart vector</text>
+  <text x="883" y="347" class="detail" text-anchor="middle">+ Sunny + MinaCalc</text>
+  <text x="1107" y="334" class="label white" text-anchor="middle">Linear head</text>
+  <text x="1265" y="315" class="detail" text-anchor="middle">Difficulty</text>
+  <text x="1265" y="341" class="detail" text-anchor="middle">score</text>
+  <g class="ink-line flow">
+    <path d="M477 325 H504"/>
+    <path d="M750 325 H776"/>
+    <path d="M990 325 H1016"/>
+    <path d="M1198 325 H1220"/>
+  </g>
+
+  <!-- CM3P inference -->
+  <g stroke="#d5b48e">
+    <rect x="273" y="586" width="202" height="86" rx="9" class="node"/>
+    <rect x="506" y="586" width="242" height="86" rx="9" class="node"/>
+    <rect x="778" y="586" width="210" height="86" rx="9" class="node"/>
+    <rect x="1018" y="586" width="178" height="86" rx="9" fill="#9a430a" stroke="#9a430a"/>
+  </g>
+  <text x="374" y="637" class="label" text-anchor="middle">Event tokenizer</text>
+  <text x="627" y="623" class="label" text-anchor="middle">CM3P encoder</text>
+  <text x="627" y="651" class="detail" text-anchor="middle">Frozen chart tower</text>
+  <text x="883" y="623" class="label" text-anchor="middle">Chart vector</text>
+  <text x="883" y="651" class="detail" text-anchor="middle">+ Sunny + MinaCalc</text>
+  <text x="1107" y="638" class="label white" text-anchor="middle">Linear head</text>
+  <text x="1265" y="619" class="detail" text-anchor="middle">Difficulty</text>
+  <text x="1265" y="645" class="detail" text-anchor="middle">score</text>
+  <g class="ink-line flow">
+    <path d="M477 629 H504"/>
+    <path d="M750 629 H776"/>
+    <path d="M990 629 H1016"/>
+    <path d="M1198 629 H1220"/>
+  </g>
+
+  <!-- Player outcomes fit the heads via NLL, with frozen encoder weights. -->
+  <g aria-label="Pairwise NLL supervises each linear head">
+    <path d="M1107 404 V371" class="supervision"/>
+    <path d="M1107 480 V583" class="supervision"/>
+    <rect x="983" y="401" width="248" height="79" rx="9" fill="#e2e5fc" stroke="#939ad1" stroke-width="1.5"/>
+    <text x="1107" y="427" class="eyebrow purple" text-anchor="middle">TRAINING ONLY</text>
+    <text x="1107" y="456" class="label purple" text-anchor="middle">Pairwise NLL</text>
+  </g>
+
+  <!-- The product displays the selected method, calibrated to Reform. -->
+  <path d="M1312 325 H1346 V629 H1312" class="ink-line"/>
+  <path d="M1346 440 H1366" class="ink-line flow"/>
+  <circle cx="1346" cy="440" r="4.5" fill="#263b4a"/>
+  <rect x="1368" y="404" width="165" height="74" rx="10" fill="#ffffff" stroke="#8c9da3" stroke-width="1.5"/>
+  <text x="1450.5" y="434" class="label" text-anchor="middle">Selected</text>
+  <text x="1450.5" y="460" class="detail" text-anchor="middle">estimator</text>
+  <path d="M1450.5 479 V720" class="ink-line flow"/>
+  <rect x="1084" y="722" width="449" height="63" rx="10" fill="#294965"/>
+  <text x="1106" y="761" class="detail light">Reform calibration</text>
+  <path d="M1295 754 H1330 M1323 748 L1330 754 L1323 760" fill="none" stroke="#dbe7ec" stroke-width="2"/>
+  <text x="1350" y="762" class="label white">Reform rating</text>
+  <path d="M1450.5 787 V803" class="ink-line flow"/>
+</svg>

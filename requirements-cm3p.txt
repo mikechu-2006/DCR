@@ -1,28 +1,25 @@
 # CM3P beatmap tower -- pipeline A dependencies:
 #     python scripts/step0c_chart_content.py --source osu-dir ...
 #
-#   pip install -r requirements-cm3p.txt
+#   完整 GPU 环境（torch + CM3P 依赖 + slider）:  pip install -r requirements-gpu.txt
+#   只补推理侧（机器已有可用 torch）:             pip install -r requirements-cm3p.txt
 #
 # Why this is a SEPARATE file (not merged into requirements.txt)
-#   requirements.txt is pipeline B (step0/1/2), verified on Python 3.13 with the CPU build of
-#   torch.  The embed run wants the CUDA build instead, and docs/cm3p_step2_integration_plan.md
-#   section 5 keeps the pipelines apart on purpose ("pipeline B must not import transformers").
+#   requirements.txt 是两条管线共享的依赖（不含 torch）；本文件只放 CM3P 推理侧
+#   额外需要的东西。torch 由 requirements-gpu.txt 单独钉死：wheel 的 CUDA 大版本
+#   必须 <= 驱动支持的版本，不能交给平台默认。
 #
-# torch is NOT listed here on purpose -- the wheel depends on the driver, so install it first.
-# Measured on the HKUST-GZ A800 partition i64m1tga800u (2026-10-14): its 13 nodes MIX driver
-# 570.86.10 (CUDA 12.8 max) and 590.48.01 (CUDA 13), and Slurm picks the node for you. A cu130
-# wheel therefore works only when you land on a r590 node; on a r570 node preflight A aborts with
-#   UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12080)
-#   AssertionError: no GPU visible: check --gres=gpu:1 and the site cuda module
-# -- even though --gres=gpu:1 worked and nvidia-smi shows the A800. A CUDA 12 build runs on BOTH
-# driver generations; cu128 has no 2.12/2.13 build, so 2.11.0 is the newest one:
-#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
-#   # older fleets: cu121 / cu118 -- never pick a CUDA major above what the driver reports
+# torch: requirements-gpu.txt 用 2.5.1+cu124（PyPI Linux wheel 自带 CUDA 12.4），
+#   HPC 的 r570 (12.8) 与 r590 (13.0) 两代驱动都能跑，也是 ~/.conda/envs/DCR
+#   的实测版本。r570+ 的机器可换更新的 cu128 构建：
+#     pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+#   反过来不成立：cu130 wheel 在 r570 节点上会 "driver too old"。
 #
 # slider is NOT listed here either: PyPI's "slider" is a different project, and upstream ships
 # only a legacy setup.py on GitHub (pip's build isolation dies on it).  The built wheel is
 # vendored -- see vendor/README.md:
 #   pip install --user --no-index --no-deps vendor/slider-0.8.2-py3-none-any.whl
+#   （requirements-gpu.txt 已经包含这一行）
 #
 # The CM3P checkout itself is not a pip package either: step0c imports it from $CM3P_ROOT
 # (default external/cm3p), i.e. git clone https://github.com/OliBomby/CM3P .
@@ -60,4 +57,3 @@ pyarrow>=21.0.0
 # Only needed for --audio on.  The HPC run uses --audio off and never imports them.
 # soxr
 # librosa
-

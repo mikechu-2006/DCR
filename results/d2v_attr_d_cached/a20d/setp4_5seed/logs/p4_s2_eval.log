@@ -1,0 +1,11 @@
+/home/mikechu/anaconda3/bin/python3 scripts/step2_rank_eval.py --in data/processed/step1_mclean25_p4sets_cached_s2.parquet --signal-table results/d2v_attr_d_cached/a20d/setp4_5seed/p4/s2/signals.parquet --signals cm3p_linear,cm3p_linear_extra,sunny_star,daniel_star,star --split test --ceiling-fit all --common-maps --strict-pairs --folds 2 --bootstrap 0 --seed 0 --cache-dir data/processed/rank_eval_cache --out results/d2v_attr_d_cached/a20d/setp4_5seed/p4/s2/rank_eval.json
+
+OMP: Warning #179: Function Can't set size of SHM failed:
+[common-maps] 5,204 charts shared by 5 signals (signal table 5,204 -> 5,204 rows)
+[ceiling] fit b on all 468,646 rows / 5,204 charts; evaluate on test rows (82,830 rows)
+[  109.8s] cm3p_linear              nll=0.57612 ceil=0.53692 captured=0.7491 n=1,195,278/1,197,723 lw=+0.5463 macro=+0.5401 beta=0.909
+[  115.0s] cm3p_linear_extra        nll=0.56802 ceil=0.53692 captured=0.8009 n=1,195,278/1,197,723 lw=+0.5710 macro=+0.5667 beta=1.043
+[  119.5s] sunny_star               nll=0.61571 ceil=0.53692 captured=0.4957 n=1,195,278/1,197,723 lw=+0.5287 macro=+0.5308 beta=1.135
+[  124.5s] daniel_star              nll=0.63046 ceil=0.53692 captured=0.4013 n=1,195,278/1,197,723 lw=+0.4684 macro=+0.4622 beta=1.041
+[  128.8s] star                     nll=0.64350 ceil=0.53692 captured=0.3178 n=1,195,278/1,197,723 lw=+0.3921 macro=+0.3907 beta=0.7416
+wrote results/d2v_attr_d_cached/a20d/setp4_5seed/p4/s2/rank_eval.json (128.8s)

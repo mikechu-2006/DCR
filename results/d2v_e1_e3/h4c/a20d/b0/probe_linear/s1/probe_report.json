@@ -1,0 +1,34 @@
+{
+ "window_cache": "data/processed/h4c_a20d_window_vectors",
+ "split_table": "data/processed/step1_h4c_s1.parquet",
+ "pool": "both",
+ "zscore": true,
+ "fit_pairs": 1000000,
+ "lam": 0.001,
+ "n_charts": {
+  "train": 13575,
+  "val": 1534,
+  "test": 1362
+ },
+ "probes": {
+  "mean": {
+   "fit_obj": 0.5751498865208421,
+   "fit_pairs": 1002229,
+   "train_pairs_total": 36904129,
+   "train_holdout_nll_beta1": 0.5711584012571714,
+   "val_nll_beta1": 0.5956421922481911,
+   "w_norm": 2.1612848794994894,
+   "w_abs_mean": 0.07628636766739437
+  },
+  "meanl2": {
+   "fit_obj": 0.5755586083401069,
+   "fit_pairs": 1002229,
+   "train_pairs_total": 36904129,
+   "train_holdout_nll_beta1": 0.571509716920447,
+   "val_nll_beta1": 0.5928474716937795,
+   "w_norm": 2.1553855414146272,
+   "w_abs_mean": 0.07611385402694887
+  }
+ },
+ "elapsed_sec": 128.9
+}

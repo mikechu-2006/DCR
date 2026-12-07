@@ -1,0 +1,97 @@
+{
+ "mode": "s",
+ "args": {
+  "core_cache": "data/processed/h4c_a20d_core_states",
+  "prefix_cache": "data/processed/h4c_a20d_prefix_states_prev",
+  "split_table": "data/processed/step1_h4c_fixed180_a995_split.parquet",
+  "mode": "s",
+  "w_d": "results/d2v_e1_e3/h4c/a20d/fixed180_a995/s1/w_e2.npy",
+  "delta": 0.035,
+  "lam": 0.001,
+  "fit_pairs": 2000000,
+  "max_outer": 6,
+  "polish_steps": 20,
+  "seed": 0,
+  "splits": "train,val,test",
+  "limit_charts": 0,
+  "out_dir": "results/d2v_e1_e3/h4c/a20d/fixed180_a995/s1/prefix_s_prev"
+ },
+ "init_obj": 0.5657952519077175,
+ "w_norm": 2.5928698654338684,
+ "hist": [
+  {
+   "outer": 0,
+   "loss": 0.5784365983307901,
+   "changed": 198630
+  },
+  {
+   "outer": 1,
+   "loss": 0.5623526042854909,
+   "changed": 120074
+  },
+  {
+   "outer": 2,
+   "loss": 0.5602523283239175,
+   "changed": 70964
+  },
+  {
+   "outer": 3,
+   "loss": 0.5597067577197183,
+   "changed": 43834
+  },
+  {
+   "outer": 4,
+   "loss": 0.5594992653967942,
+   "changed": 36790
+  },
+  {
+   "outer": 5,
+   "loss": 0.5594040599327044,
+   "changed": 36215
+  },
+  {
+   "polish": 0.5591977671877101,
+   "nit": 20
+  }
+ ],
+ "scores": {
+  "val": {
+   "mean": {
+    "beta": 0.9847580992136146,
+    "pair_nll": 0.6042341715956252,
+    "n_pairs": 96097
+   },
+   "threshold": {
+    "beta": 0.8734633625925006,
+    "pair_nll": 0.5865381573552855,
+    "n_pairs": 96097
+   }
+  },
+  "test": {
+   "mean": {
+    "beta": 0.9847580992136146,
+    "pair_nll": 0.5738595737575222,
+    "n_pairs": 838959
+   },
+   "threshold": {
+    "beta": 0.8734633625925006,
+    "pair_nll": 0.5565532382344214,
+    "n_pairs": 838959
+   }
+  }
+ },
+ "diag_val": {
+  "active_mass_frac": 0.07137005031108856,
+  "top_quantile_hit_frac": 0.9344650648888556,
+  "s_mean": 0.1857077251140164,
+  "s_pos_frac": 0.5073937624604552,
+  "s_sat_frac": 0.05943184348997395
+ },
+ "diag_test": {
+  "active_mass_frac": 0.06755684316158295,
+  "top_quantile_hit_frac": 0.9825565620760579,
+  "s_mean": 1.2239211072559801,
+  "s_pos_frac": 0.7104166455162891,
+  "s_sat_frac": 0.18845493954376097
+ }
+}

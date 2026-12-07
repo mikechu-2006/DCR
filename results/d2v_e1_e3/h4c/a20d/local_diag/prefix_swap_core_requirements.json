@@ -1,0 +1,15 @@
+{
+ "mode": "core",
+ "status": "NOT_RUN_LOCALLY",
+ "missing": [
+  "/home/mikechu/Documents/Projects/DCR/data/processed/h4c_a20d_core_states/test",
+  "--w-d (E2 臂头权重 w_e2.npy，HPC history_core/s1 下)",
+  "--w-init (E2 的快照头 w_init.npy / w0，需在 HPC 侧另存)"
+ ],
+ "note": "本地没有 a20d core cache / 头权重或 a20d pretrain checkpoint；该模式只能在 HPC 上跑。以下为输入要求与命令。",
+ "hpc_commands": [
+  "python scripts/extract_core_states.py --ckpt runs/d2v_e1_e3/h4c/pretrain/a20d/checkpoints/last.pt --split-table data/processed/step1_h4c_s1.parquet --splits train,val,test --out-dir data/processed/h4c_a20d_core_states --device cuda",
+  "python scripts/probe_history_core.py --core-cache data/processed/h4c_a20d_core_states --split-table data/processed/step1_h4c_s1.parquet --arms e0,e2 --out-dir results/d2v_e1_e3/h4c/a20d/history_core/s1",
+  "python scripts/prefix_swap_counterfactual.py --mode core --core-cache data/processed/h4c_a20d_core_states --split test --w-d results/d2v_e1_e3/h4c/a20d/history_core/s1/w_e2.npy --w-init <snapshot head w_init.npy> --charts 16 --swap-frac 0.25"
+ ]
+}

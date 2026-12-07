@@ -1,0 +1,14 @@
+{
+  "out": "results/s512l_attention_radius_20261205/init_check/seed1/init.pt",
+  "seed": 1,
+  "upper_window": 128,
+  "state_hash": "c231a2f8c11dd1c3e60b8274d1618db73d66d196786cdf65611ca2f7d12080cb",
+  "params": {
+    "conv": 1010688,
+    "student_blocks": 25219072,
+    "student_norm": 1024,
+    "student_globals": 16384,
+    "head": 262656,
+    "trainable": 26510336
+  }
+}

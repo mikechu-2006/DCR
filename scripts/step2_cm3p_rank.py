@@ -71,6 +71,17 @@ LOG2 = float(np.log(2.0))
 
 
 # --------------------------------------------------------------------------- io
+def _git_commit_or_unknown() -> str:
+    """Best-effort git hash; HPC checkouts are rsync copies without .git."""
+    try:
+        import subprocess
+        return subprocess.check_output(
+            ["git", "-C", str(Path(__file__).resolve().parents[1]), "rev-parse", "HEAD"],
+            text=True, stderr=subprocess.DEVNULL).strip()
+    except Exception:
+        return "unknown"
+
+
 def _read_step1(path: Path) -> pd.DataFrame:
     df = pd.read_parquet(path)
     if "player_id_base" not in df.columns:
@@ -619,9 +630,7 @@ def main() -> int:
             "dropout": float(args.dropout),
             "epochs": int(epochs_for_final),
             "lam": float(best_lam),
-            "git_commit": __import__("subprocess").check_output(
-                ["git", "-C", str(Path(__file__).resolve().parents[1]), "rev-parse", "HEAD"],
-                text=True).strip(),
+            "git_commit": _git_commit_or_unknown(),
             "args": {k: (str(v) if isinstance(v, Path) else v)
                      for k, v in vars(args).items()},
         }

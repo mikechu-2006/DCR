@@ -1,0 +1,53 @@
+[01:42:07] host=gpu1-38 job=14209684 splits=test limit=0 out=data/processed/h4c_a20d_token_states
+[encoder] cfg source=checkpoint channels=20 groups=base,release,tempo,sv,kiai
+[encoder] ckpt channels old=20 new=20 expanded=False
+[encoder] init=d2v freeze=all k=0 trainable=0
+[extract] split=test charts=1362
+[extract] test 200/1362 charts 7.9 charts/s tokens=268061
+[extract] test 400/1362 charts 7.5 charts/s tokens=569075
+[extract] test 600/1362 charts 7.3 charts/s tokens=897934
+[extract] test 800/1362 charts 7.2 charts/s tokens=1250055
+[extract] test 1000/1362 charts 7.0 charts/s tokens=1638568
+[extract] test 1200/1362 charts 6.9 charts/s tokens=2007554
+[extract] test 1362/1362 charts 6.7 charts/s tokens=2375648
+[extract] test done {"split": "test", "n_charts": 1362, "n_windows": 16127, "n_positions": 2375648, "n_events": 3382485, "p_mass": 3382485.0, "dtype": "fp16", "h_bytes": 2432663552, "index_rows": 2375648, "elapsed_sec": 203.2}
+{
+ "train": {
+  "split": "train",
+  "n_charts": 13358,
+  "n_windows": 127794,
+  "n_positions": 13419518,
+  "n_events": 18497727,
+  "p_mass": 18497727.0,
+  "dtype": "fp16",
+  "h_bytes": 13741586432,
+  "index_rows": 13419518,
+  "elapsed_sec": 1114.3
+ },
+ "val": {
+  "split": "val",
+  "n_charts": 1534,
+  "n_windows": 15327,
+  "n_positions": 1639106,
+  "n_events": 2244597,
+  "p_mass": 2244597.0,
+  "dtype": "fp16",
+  "h_bytes": 1678444544,
+  "index_rows": 1639106,
+  "elapsed_sec": 169.5
+ },
+ "test": {
+  "split": "test",
+  "n_charts": 1362,
+  "n_windows": 16127,
+  "n_positions": 2375648,
+  "n_events": 3382485,
+  "p_mass": 3382485.0,
+  "dtype": "fp16",
+  "h_bytes": 2432663552,
+  "index_rows": 2375648,
+  "elapsed_sec": 203.2
+ }
+}
+[extract] done; qc issues=0
+[01:45:40] DONE job=14209684

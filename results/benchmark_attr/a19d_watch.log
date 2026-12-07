@@ -1,0 +1,48 @@
+=== watching a19d extract=14131092 probe=14131093 (Thu Nov 26 01:25:07 AM CST 2026)
+[wait] Thu Nov 26 01:25:09 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 01:27:10 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:29:12 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:31:13 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:33:14 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:35:15 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:37:17 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:39:18 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:41:19 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:43:20 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:45:21 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:47:23 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:49:23 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:51:25 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:53:25 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:55:26 AM CST 2026 active=2 streak=0
+[wait] Thu Nov 26 01:57:28 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 01:59:29 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:01:31 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:03:31 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:05:32 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:07:33 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:09:34 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:11:36 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:13:37 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:15:37 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:17:38 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:19:39 AM CST 2026 active=0 streak=1
+[wait] Thu Nov 26 02:21:40 AM CST 2026 active=0 streak=2
+=== collecting (Thu Nov 26 02:21:40 AM CST 2026)
+14131092|bench-attr-ext|COMPLETED|0:0|00:30:54
+14131092.batch|batch|COMPLETED|0:0|00:30:54
+14131092.extern|extern|COMPLETED|0:0|00:30:54
+14131093|bench-attr-a19d|FAILED|1:0|00:17:49
+14131093.batch|batch|FAILED|1:0|00:17:49
+14131093.extern|extern|COMPLETED|0:0|00:17:49
+=== DONE Thu Nov 26 02:21:42 AM CST 2026
+=== watching a19d extract=14131815 probe=14131815 (Thu Nov 26 02:22:05 AM CST 2026)
+[wait] Thu Nov 26 02:22:06 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:24:07 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:26:08 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:28:09 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:30:10 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:32:12 AM CST 2026 active=1 streak=0
+[wait] Thu Nov 26 02:34:13 AM CST 2026 active=1 streak=0
+=== watching a19d extract=14131924 probe=14131924 (Thu Nov 26 02:35:09 AM CST 2026)
+[wait] Thu Nov 26 02:35:10 AM CST 2026 active=1 streak=0

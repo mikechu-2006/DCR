@@ -8,6 +8,11 @@
 >
 > **口径提醒**：1k / 6,819 audio-on / randommerge / 4,042 published 子集 / 10K / VSRG benchmark
 > 的绝对 NLL、RMSE、MAE **不可互比**；P2 与 P4 的 test 集和 ceiling 也不同。表内只做同列比较。
+>
+> **2026-11-27 起有新口径**：本表混用了 strict-pair 的 pair NLL 与 test 内拟合的 β；新的
+> **pair / record / macro 三口径 + train/val 冻结 β + 逐玩家 l 加权 Spearman** 重算结果在
+> [results_unified.md](results_unified.md)，完整的 split/模型超参/外部特征/复现命令见
+[rank_protocol.md](rank_protocol.md)（protocol rank-v1.1）。本文件保留为历史总表，新数字请引用那一份。
 
 ## 0. 指标与协议
 

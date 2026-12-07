@@ -1,8 +1,8 @@
 # 指标：难度排序的成对 NLL
 
-本文件定义 **rank-NLL**（成对比较的对数损失）及其归一化指标。它是"系统给的难度序能不能预测玩家实际会赢哪一张图"的损失，也是 step2 DL 的可选训练目标。实现见 [`dcr/rank_metrics.py`](../dcr/rank_metrics.py)，评测入口见 [`scripts/step2_rank_eval.py`](../scripts/step2_rank_eval.py)，结果见 [docs/rank_eval.md](rank_eval.md)。
+本文件定义 **rank-NLL**（成对比较的对数损失）及其归一化指标。它评估系统用难度分差预测同一玩家在哪张谱面上表现更好的概率，也是 step2 DL 的可选训练目标。实现见 [`dcr/rank_metrics.py`](../dcr/rank_metrics.py)，评测入口见 [`scripts/step2_rank_eval.py`](../scripts/step2_rank_eval.py)，结果见 [docs/rank_eval.md](rank_eval.md)。
 
-> 与现有指标的关系：RMSE / Spearman 评价的是 **loss 的数值预测**；rank-NLL 评价的是 **难度序**。两者回答不同问题，不能互相替代。现有 global Spearman 主要由玩家能力项贡献（loss 方差中只有 22.7% 是 between-player），rank-NLL 则把玩家能力消掉，只留下"同一玩家对两张图的相对表现"。
+RMSE 和全局 Spearman 可以用来评价逐行的 loss 预测。rank-NLL 使用同一玩家在两张谱面上的相对表现，同时计入预测的比较方向和置信度。
 
 ---
 
@@ -26,8 +26,7 @@ $n_{ij}$ 是 Bradley–Terry 的**充分统计量**。把 $n_{ij}$ 先变成经�
 
 本指标的实验输入固定为 step1/pairbest：每个 `(player_id, beatmap_id)` 恰好一行。由此：
 
-* **固定信号不需要 train/test**：`msd_overall`、star、analyser 都是 content-only，和 `split` 无关；
-  runner 默认 `--split all`，直接在所有行上算。只有用模型学出来的 `bm` 当难度时，才需要 `--split test`。
+* **固定信号也有拟合步骤**。MSD、星级等原始分数由谱面内容决定。从玩家结果学到的概率映射需要独立的拟合集和评测集，见 [分差尺度校准](#21-nll-的分差尺度校准)。
 * **没有重复观测**：不存在"同一对多次 play"的聚合；一行就是一个观测。重复 pair 会被 runner
   显式拒绝（`step2_rank_eval.py` 的 duplicate 检查），不会静默重复计数。
 * **`n_plays` 不是权重**：它是清洗时的 best-of-k 选择变量，不是重复次数；指标不使用它，
@@ -62,6 +61,27 @@ q_ij = P(i 胜 j) = sigmoid( g(d_j) - g(d_i) )
 $z(d)$ 是去均值/除标准差后的 $d$。`linear` 和 `rank` 的 $\beta$ 用一维凸问题的导数二分求 MLE（不是网格，也不是有界 Brent；后者在接近可分时会停在上界）。$\beta=0$ 表示"这个方向没有信号"，此时 NLL 等于 $\log 2$。
 
 > **符号约定**：$d$ 必须满足"越高越难"。如果信号是"越高越简单"，先取负；`beta>=0` 的约束会把方向反过来时自动退化为 $\beta=0$（NLL=$\log2$），而不是偷偷拟合一个负斜率。
+
+### 2.1 NLL 的分差尺度校准
+
+设 $s_i,s_j$ 是 Sunny、官方星级等评分器的原始分数，分数越高表示越难。用一个非负倍率 $\beta$ 把分差映射成成对概率。
+
+$$
+P(i\text{ 的表现优于 }j)=\sigma\!\left(\beta(s_j-s_i)\right),\qquad \beta\ge 0.
+$$
+
+相同的分差方向可以对应不同的置信度。例如 $\sigma(1)\approx0.731$，$\sigma(2)\approx0.881$。因此 **NLL 取决于分差尺度**。严格正的倍率保留原有排序、平局关系和 Spearman。给所有分数加同一个常数会在作差时抵消。若对原始分数做 $z=(s-\mu)/\sigma_s$ 标准化，再拟合 $d=wz$，原始分差上的有效倍率就是 $\beta=w/\sigma_s$。
+
+- 对单个固定评分信号，在训练集或独立校准集上用成对 NLL 拟合 $\beta$，并固定标准化参数和倍率，再到同一批留出测试对上评测所有方法。对多个输入，可以用训练比较拟合线性组合的权重。
+- 对直接用成对 NLL 训练的线性头 $d=Xw$，权重已经学到了分差尺度，公式中的 $\sigma(d_j-d_i)$ 可直接使用。若另外拟合一个倍率，也须用训练或独立校准数据。
+- 通用 runner 的 `fit_link` 目前用所选评测行构造的比较对拟合映射，再在这批行上报告 NLL。即使传入 `--split test`，映射仍从这些测试结果拟合。`--ceiling-fit` 控制的是 BT ceiling。引用这类结果时应标明映射为同集拟合；留出评测则应提前固定映射。 [runner 实现](../scripts/step2_rank_eval.py#L305)
+
+海报的 Full 实验按账号做 80/20 留出，线性权重和标准化参数来自训练比较。Sunny 单独拟合一个权重，**Sunny + MinaCalc** 拟合两个权重。下表用同一批 **52,045,743** 个测试比较展示倍率的影响。 [海报评测流程](poster_assets/evaluate_full.py#L93) · [全量评测结果](poster_assets/full_results.json)
+
+| 固定评分信号 | 原始分差上的训练拟合倍率 | 原始分差直接进 sigmoid 的 NLL | 应用拟合倍率的 NLL |
+|---|---:|---:|---:|
+| Sunny | 0.740 | 0.60376 | 0.60103 |
+| osu! 官方星级 | 0.513 | 0.65931 | 0.63491 |
 
 ---
 
@@ -195,13 +215,30 @@ norm_rho = (rho_system - rho_random) / (rho_ceiling - rho_random)
 
 1k 上三者的差别不大（MSD：NLL micro 0.6402 / macro 0.6449；$\rho$ lw 0.451 / macro 0.444 / $l^2$ 0.460），但这是经验巧合，不是保证。**在论文里写清楚你报的是哪个。**
 
+### 6.1 统一报告协议（2026-11-27 起）
+
+旧的结果表混用了三种口径（`nll_per_instance` 的 pair、D_record 的 record、海报的 l 加权 Spearman），
+且固定信号的 $\beta$ 有时在 test 上重拟合（runner 的 `fit_link`）。自 2026-11-27 起，新的汇总表统一按：
+
+1. **三个 NLL 都报**：pair / record / macro，定义见 §6 上表；
+2. **$\beta$ 只在 train 或 val 上拟合**，按同一加权口径各拟合一次，然后**冻结**到 test，禁止 test 重拟合；
+   `metrics.csv` 同时给 $\beta=1$ 的 `nll_beta1` 作诊断；
+3. **Spearman 主报 l 加权逐玩家值**（§5，min_l=10），macro / Fisher-z 作辅助；
+4. **不报 captured**（除非先按同一口径重定义 ceiling）。
+
+实现为 [`scripts/rank_metric_suite.py`](../scripts/rank_metric_suite.py)，全量 P4 / P2 与 1k / randommerge
+5-seed 的重算结果见 [`docs/results_unified.md`](results_unified.md)。完整的 split 定义、模型超参、外部特征集、方法登记与复现命令见 [docs/rank_protocol.md](rank_protocol.md)
+（protocol rank-v1.1；机器可读版 results/unified/registry.json）。引擎已对旧实现做数值校验：
+in-sample $\beta$ 时 pair NLL 与 `step2_rank_eval.py` 的 all-pairs `nll_all_per_instance` 一致到 1e-15，
+与 E1/E3 官方四臂一致到 1e-5（残差来自 strict-pair 子集）。
+
 ---
 
 ## 7. 训练目标
 
 ### 7.1 从评价到训练
 
-如果模型输出的是 per-(玩家, 谱面) 的预测 loss $\hat L_{pm}$（越低越好），把"难度"取成 $-\hat L$，成对损失就是
+如果模型输出的是 per-(玩家, 谱面) 的预测 loss $\hat L_{pm}$（越低越好），loss 本身可作越高越难的分数。成对损失如下。
 
 ~~~text
 L_rank = - sum_p sum_{i<j in B_p}
@@ -209,11 +246,11 @@ L_rank = - sum_p sum_{i<j in B_p}
            + (1-y_pij) * log(1 - sigmoid(...)) ]
 ~~~
 
-$B_p$ 是 batch 内玩家 $p$ 的谱面集合。这就是 RankNet / Bradley–Terry 的 pairwise log-loss；梯度是标准的 pairwise 梯度，可直接反传。$\beta$ 可以固定（例如 1；此时损失对 $\hat L$ 的**尺度**敏感），也可以学习（此时只约束序，尺度自由）。
+$B_p$ 是 batch 内玩家 $p$ 的谱面集合。这是 RankNet / Bradley–Terry 的成对对数损失，可直接反传。固定 $\beta$ 时，损失对 $\hat L$ 的尺度敏感。如果联合学习 $\beta$ 和输出分数，损失仍取决于缩放后的分差。在没有额外约束时，只能从成对似然识别两者的乘积尺度。例如，把输出乘以正数 $c$、把 $\beta$ 除以 $c$ 会得到相同的概率。
 
 ### 7.2 与 MSE 的关系
 
-* 只训 `L_rank`：模型只学"同一玩家内两张图的相对顺序"，**不校准 loss 的水平**；RMSE/pp 会变差。
+* 只训 `L_rank` 时，模型学习同一玩家内的成对概率。每个玩家的预测 loss 整体平移会保留相同的分差，因此成对损失无法确定绝对 loss 水平。
 * 只训 MSE：模型校准 loss，但排序不一定最优（MSE 被极端 ACC 主导）。
 * 推荐：$\mathcal{L} = \mathrm{MSE} + \lambda\,\mathcal{L}_{rank}$，$\lambda$ 从 0.1–1 扫；或者两阶段（先 MSE，再 rank 微调）。
 

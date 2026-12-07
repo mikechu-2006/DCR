@@ -1,11 +1,9 @@
-# VSRG benchmark ablation: a0d vs a17d vs a20d (isotonic 5-fold) — Wed Nov 25 11:54:05 PM CST 2026
+# VSRG benchmark ablation — status
 
-job: 14130198
+Completed 2026-11-26 01:16 (local 8-core run; HPC CPU job was repeatedly cancelled
+by another process on the same account).
 
-## sacct
-~~~
-14130198|bench-attr-probe|CANCELLED by 205745|0:0|00:00:00
-~~~
-
-## output files
-/home/mikechu/Documents/Projects/DCR/results/benchmark_attr/STATUS_BENCH.md
+Main table + paired deltas: summary_ablation.md, paired_delta.csv
+Raw calibration output: eval/ (summary.csv, metrics.json, per_group.csv, oof.parquet, candidates/)
+Per-arm randommerge models: models/{A0D,A17D,A20D}-full.pt; predictions: pred/{A0D,A17D,A20D}.parquet
+Detailed protocol/buckets: docs/benchmark_attr_ablation.md

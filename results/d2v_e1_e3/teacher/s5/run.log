@@ -1,0 +1,142 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[teacher] teacher_fit_table: train=423,633 test=105,827 test_pairs=105,703 dropped=1,368,616
+[teacher] fit: /home/mikechu/anaconda3/bin/python3 /home/mikechu/Documents/Projects/DCR/scripts/step2_predict.py --tag h4c_s5 --train-path results/d2v_e1_e3/teacher/s5/teacher_fit_table.parquet --models bias,mf_dot --dim 8 --epochs 60 --seed 0 --out-dir results/d2v_e1_e3/teacher/s5 --out-prefix mf --save-preds --device cpu
+OMP: Warning #179: Function Can't set size of SHM failed:
+engine: torch 2.13.0+cpu on cpu, threads=8, deterministic_algorithms=True
+[step1] teacher_fit_table.parquet: 1,898,076 rows, 20,681 players, 20,945 beatmaps
+[split] step1 表的 'split' 列：train 423,633 行 / test 105,827 行 / dropped 1,368,616 行 | 单位 pair: train 侧 1,790,210 / test 侧 105,703 | 未找到 step1 报告 json（跳过比例比对）
+  [check] PASS  pair_never_crosses_split: 0 个划分单位同时出现在两侧 (train 侧 1,790,210 / test 侧 105,703)
+  [check] PASS  train_and_test_disjoint: train rows on a held-out pair = 0; test rows on a held-out pair = 105,827/105,827
+  [check] PASS  test_pair_frac: 未找到 step1 报告 json：只记录观测 test 单位占比 5.5753%（105,703/1,895,913）
+train vocab: 11,790 entities, 13,835 items (13,835 train + 0 held-out test)
+train rows in vocab = 423,633/423,633   test rows covered = 105,827/105,827 (100.00%)
+  [check] PASS  loss_in_range: test(h4c_s5) loss in [-6.2145, -2.3026] (no per-tag range registered)
+  [check] PASS  vocab_from_train_only: 11,790 entities / 13,835 items == unique train ids
+  [check] PASS  determinism_selftest: same seed -> bitwise identical parameters on a synthetic training path
+  [bias] epoch  20  test RMSE = 0.72031  (6.1s)
+  [bias] epoch  40  test RMSE = 0.71513  (17.7s)
+  [bias] epoch  60  test RMSE = 0.71503  (22.9s)
+bias     test rmse=0.71503 cov=1.000
+  [mf_dot] epoch  20  test RMSE = 0.68007  (11.6s)
+  [mf_dot] epoch  40  test RMSE = 0.68046  (24.4s)
+  [mf_dot] epoch  60  test RMSE = 0.68087  (44.8s)
+mf_dot   test rmse=0.68087 cov=1.000
+  [check] PASS  coverage_reported: 2 result blocks carry coverage + n_scored
+  [check] PASS  no_test_leak: training rows used = 423,633; of those on a held-out pair = 0; test tensors never enter the optimiser
+  [check] PASS  npz_matches_summary: bias:ok mf_dot:ok
+wrote mf_h4c_s5_preds_loss.npz (105,827 test rows)
+
+wrote npz per model + mf_h4c_s5_summary_loss.json (75.9s total)
+{
+  "bias": {
+    "n_scored": 105827,
+    "coverage": 1.0,
+    "rmse": 0.715026,
+    "mae": 0.575341,
+    "spearman": 0.684903,
+    "pp_p50": 0.65082,
+    "pp_p90": 2.622488,
+    "pp_mean": 1.085253,
+    "pp_gt1_frac": 0.335831,
+    "pp_gt5_frac": 0.024455
+  },
+  "mf_dot": {
+    "n_scored": 105827,
+    "coverage": 1.0,
+    "rmse": 0.680869,
+    "mae": 0.54073,
+    "spearman": 0.726763,
+    "pp_p50": 0.601167,
+    "pp_p90": 2.497664,
+    "pp_mean": 1.025658,
+    "pp_gt1_frac": 0.311801,
+    "pp_gt5_frac": 0.023009
+  }
+}
+[teacher] npz results/d2v_e1_e3/teacher/s5/mf_h4c_s5_mf_dot_F0_dim8_loss.npz: 11790 players, 13835 charts, dim=8
+[teacher] reference players 64; bu range -0.973..0.958
+{
+ "train_table": "data/processed/step1_h4c_s5.parquet",
+ "mf_npz": "results/d2v_e1_e3/teacher/s5/mf_h4c_s5_mf_dot_F0_dim8_loss.npz",
+ "out": "results/d2v_e1_e3/teacher/s5/signature.parquet",
+ "n_charts": 13835,
+ "n_ref": 64,
+ "ref_ids": [
+  20360332,
+  23650148,
+  10027302,
+  10910337,
+  26514272,
+  34577062,
+  17700741,
+  32179083,
+  38334693,
+  19154294,
+  34300262,
+  20771796,
+  34223381,
+  12527210,
+  22296900,
+  19233993,
+  25509665,
+  29379793,
+  35010664,
+  34265718,
+  37456327,
+  37776818,
+  30537044,
+  37696675,
+  13777130,
+  13123283,
+  25046644,
+  19330351,
+  29781571,
+  6985327,
+  25750286,
+  12430477,
+  23833099,
+  15760722,
+  26515778,
+  7842506,
+  17144996,
+  16539309,
+  30716862,
+  14457554,
+  39153261,
+  21631315,
+  35311111,
+  10961117,
+  38373829,
+  16505281,
+  31666041,
+  28207263,
+  33528304,
+  32513623,
+  17496843,
+  38271735,
+  21599285,
+  31219217,
+  18042811,
+  37925317,
+  35548749,
+  16884064,
+  16718696,
+  36680485,
+  28686998,
+  29522646,
+  24278389,
+  17988084
+ ],
+ "ref_bu_min": -0.9731199145317078,
+ "ref_bu_max": 0.9579095244407654,
+ "signature_dim": 64,
+ "signature_std_mean": 0.08057983722398293,
+ "teacher_mean_std": 0.17452766380600568,
+ "max_abs_corr_s_with_teacher_mean": 0.5072970894449149,
+ "elapsed_sec": 89.1,
+ "teacher_holdout": {
+  "bias": 0.6181446248194954,
+  "mf_dot": 0.5950694923542129,
+  "delta_mf_dot_minus_bias": -0.023075132465282477
+ }
+}

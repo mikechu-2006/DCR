@@ -1,0 +1,30 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[p2] rows train=1,328,533 test=569,543
+[p2] content charts used: 20,827
+[p2] chart fold sizes: [4552, 4068, 4069, 4069, 4069]
+[fold 0] train pairs total=80,012,804 fit sample=2,004,135
+[fold 0] cm3p_linear  train_nll=0.60874
+[fold 0] cm3p_ext     train_nll=0.57326
+[fold 0] d2v_linear   train_nll=0.57132
+[fold 0] d2v_ext      train_nll=0.55713
+[fold 1] train pairs total=80,121,402 fit sample=2,004,221
+[fold 1] cm3p_linear  train_nll=0.60946
+[fold 1] cm3p_ext     train_nll=0.57382
+[fold 1] d2v_linear   train_nll=0.57330
+[fold 1] d2v_ext      train_nll=0.55839
+[fold 2] train pairs total=79,779,325 fit sample=2,004,289
+[fold 2] cm3p_linear  train_nll=0.60747
+[fold 2] cm3p_ext     train_nll=0.57139
+[fold 2] d2v_linear   train_nll=0.57100
+[fold 2] d2v_ext      train_nll=0.55662
+[fold 3] train pairs total=80,120,021 fit sample=2,004,221
+[fold 3] cm3p_linear  train_nll=0.60753
+[fold 3] cm3p_ext     train_nll=0.57290
+[fold 3] d2v_linear   train_nll=0.57128
+[fold 3] d2v_ext      train_nll=0.55752
+[fold 4] train pairs total=79,850,508 fit sample=2,004,480
+[fold 4] cm3p_linear  train_nll=0.60864
+[fold 4] cm3p_ext     train_nll=0.57314
+[fold 4] d2v_linear   train_nll=0.57216
+[fold 4] d2v_ext      train_nll=0.55704
+[p2] wrote results/unified/full_p2_s1/scores.parquet

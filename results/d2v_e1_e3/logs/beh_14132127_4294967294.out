@@ -1,0 +1,505 @@
+[05:44:43] host=gpu1-29 arm=A attr=a20d seed=1 start
+[encoder] train 546176 val 55264 test 136670 charts train=13575 test=1362
+[encoder] cfg source=checkpoint channels=8 groups=base
+[encoder] ckpt channels old=8 new=8 expanded=False
+[encoder] init=d2v freeze=topk k=4 trainable=12,610,560
+[encoder] step=50 pairs=2508 rows=1072 loss=0.6630 rank=0.6630 aux=-0.0000 gn=0.78 59s
+[encoder] step=100 pairs=5060 rows=2156 loss=0.6011 rank=0.6011 aux=0.0000 gn=0.60 1m43s
+[encoder] step=150 pairs=7611 rows=3240 loss=0.6827 rank=0.6827 aux=-0.0000 gn=0.87 2m17s
+[encoder] step=200 pairs=10168 rows=4328 loss=0.6158 rank=0.6158 aux=-0.0000 gn=0.84 2m51s
+[encoder] step=250 pairs=12621 rows=5386 loss=0.6769 rank=0.6769 aux=0.0000 gn=0.95 3m21s
+[encoder] step=300 pairs=15131 rows=6461 loss=0.7155 rank=0.7155 aux=-0.0000 gn=0.76 3m51s
+[encoder] step=350 pairs=17613 rows=7525 loss=0.6892 rank=0.6892 aux=0.0000 gn=1.73 4m18s
+[encoder] step=400 pairs=20129 rows=8600 loss=0.6180 rank=0.6180 aux=0.0000 gn=1.14 4m46s
+[encoder] step=450 pairs=22577 rows=9659 loss=0.6219 rank=0.6219 aux=-0.0000 gn=0.95 5m11s
+[encoder] step=500 pairs=25073 rows=10731 loss=0.6791 rank=0.6791 aux=0.0000 gn=1.40 5m37s
+[encoder] step=550 pairs=27548 rows=11795 loss=0.5704 rank=0.5704 aux=0.0000 gn=0.89 6m01s
+[encoder] step=600 pairs=30074 rows=12871 loss=0.6784 rank=0.6784 aux=0.0000 gn=0.71 6m24s
+[encoder] step=650 pairs=32670 rows=13967 loss=0.6474 rank=0.6474 aux=-0.0000 gn=0.70 6m46s
+[encoder] step=700 pairs=35311 rows=15075 loss=0.6496 rank=0.6496 aux=-0.0000 gn=0.82 7m08s
+[encoder] step=750 pairs=37821 rows=16151 loss=0.6133 rank=0.6133 aux=-0.0000 gn=0.83 7m32s
+[encoder] step=800 pairs=40367 rows=17232 loss=0.6017 rank=0.6017 aux=0.0000 gn=0.83 7m53s
+[encoder] step=850 pairs=42870 rows=18303 loss=0.5531 rank=0.5531 aux=0.0000 gn=0.82 8m14s
+[encoder] step=900 pairs=45473 rows=19401 loss=0.6860 rank=0.6860 aux=0.0000 gn=0.75 8m35s
+[encoder] step=950 pairs=48011 rows=20483 loss=0.6673 rank=0.6673 aux=0.0000 gn=0.70 8m56s
+[encoder] step=1000 pairs=50525 rows=21557 loss=0.6418 rank=0.6418 aux=-0.0000 gn=0.89 9m16s
+[encoder] step=1050 pairs=53017 rows=22629 loss=0.6861 rank=0.6861 aux=0.0000 gn=1.16 9m36s
+[encoder] step=1100 pairs=55588 rows=23716 loss=0.5726 rank=0.5726 aux=0.0000 gn=0.60 9m56s
+[encoder] step=1150 pairs=58260 rows=24835 loss=0.6336 rank=0.6336 aux=-0.0000 gn=0.61 10m18s
+[encoder] step=1200 pairs=60665 rows=25883 loss=0.5979 rank=0.5979 aux=-0.0000 gn=0.99 10m37s
+[encoder] step=1250 pairs=63076 rows=26928 loss=0.7011 rank=0.7011 aux=-0.0000 gn=0.95 10m54s
+[encoder] step=1300 pairs=65640 rows=28017 loss=0.5532 rank=0.5532 aux=0.0000 gn=0.78 11m14s
+[encoder] step=1350 pairs=68152 rows=29091 loss=0.6689 rank=0.6689 aux=-0.0000 gn=1.38 11m31s
+[encoder] step=1400 pairs=70627 rows=30153 loss=0.5607 rank=0.5607 aux=0.0000 gn=0.86 11m50s
+[encoder] step=1450 pairs=73044 rows=31205 loss=0.9416 rank=0.9416 aux=0.0000 gn=2.82 12m07s
+[encoder] step=1500 pairs=75459 rows=32251 loss=0.7554 rank=0.7554 aux=-0.0000 gn=1.63 12m24s
+[encoder] step=1550 pairs=78019 rows=33338 loss=0.5435 rank=0.5435 aux=0.0000 gn=1.08 12m42s
+[encoder] step=1600 pairs=80487 rows=34401 loss=0.7758 rank=0.7758 aux=0.0000 gn=2.38 12m59s
+[encoder] step=1650 pairs=82960 rows=35466 loss=0.6659 rank=0.6659 aux=-0.0000 gn=0.46 13m17s
+[encoder] step=1700 pairs=85492 rows=36542 loss=0.6386 rank=0.6386 aux=0.0000 gn=0.79 13m34s
+[encoder] step=1750 pairs=87992 rows=37613 loss=0.7293 rank=0.7293 aux=0.0000 gn=1.98 13m52s
+[encoder] step=1800 pairs=90563 rows=38703 loss=0.7139 rank=0.7139 aux=0.0000 gn=1.58 14m10s
+[encoder] step=1850 pairs=93160 rows=39797 loss=0.7148 rank=0.7148 aux=0.0000 gn=0.88 14m28s
+[encoder] step=1900 pairs=95663 rows=40869 loss=0.8396 rank=0.8396 aux=-0.0000 gn=2.14 14m47s
+[encoder] step=1950 pairs=98096 rows=41917 loss=0.6869 rank=0.6869 aux=0.0000 gn=1.07 15m04s
+[encoder] step=2000 pairs=100635 rows=42995 loss=0.6041 rank=0.6041 aux=0.0000 gn=0.74 15m22s
+[encoder] step=2050 pairs=103214 rows=44087 loss=0.5577 rank=0.5577 aux=0.0000 gn=0.70 15m39s
+[encoder] step=2100 pairs=105656 rows=45141 loss=0.4359 rank=0.4359 aux=0.0000 gn=1.83 15m56s
+[encoder] step=2150 pairs=108169 rows=46220 loss=0.6408 rank=0.6408 aux=-0.0000 gn=0.76 16m13s
+[encoder] step=2200 pairs=110695 rows=47298 loss=0.6608 rank=0.6608 aux=-0.0000 gn=0.76 16m30s
+[encoder] step=2250 pairs=113078 rows=48340 loss=0.7376 rank=0.7376 aux=0.0000 gn=1.69 16m46s
+[encoder] step=2300 pairs=115711 rows=49448 loss=0.5657 rank=0.5657 aux=-0.0000 gn=0.99 17m04s
+[encoder] step=2350 pairs=118411 rows=50570 loss=0.7484 rank=0.7484 aux=0.0000 gn=2.11 17m22s
+[encoder] step=2400 pairs=121004 rows=51667 loss=0.4950 rank=0.4950 aux=0.0000 gn=1.43 17m39s
+[encoder] step=2450 pairs=123583 rows=52759 loss=0.5630 rank=0.5630 aux=0.0000 gn=1.13 17m57s
+[encoder] step=2500 pairs=126195 rows=53860 loss=0.5372 rank=0.5372 aux=0.0000 gn=1.23 18m14s
+[encoder] step=2550 pairs=128677 rows=54927 loss=0.6165 rank=0.6165 aux=-0.0000 gn=0.72 18m31s
+[encoder] step=2600 pairs=131176 rows=55993 loss=0.6152 rank=0.6152 aux=-0.0000 gn=0.80 18m48s
+[encoder] step=2650 pairs=133687 rows=57068 loss=0.6664 rank=0.6664 aux=-0.0000 gn=0.90 19m04s
+[encoder] step=2700 pairs=136280 rows=58163 loss=0.6887 rank=0.6887 aux=0.0000 gn=1.36 19m21s
+[encoder] step=2750 pairs=138793 rows=59239 loss=0.5625 rank=0.5625 aux=-0.0000 gn=1.07 19m38s
+[encoder] step=2800 pairs=141306 rows=60315 loss=0.5680 rank=0.5680 aux=-0.0000 gn=1.06 19m54s
+[encoder] step=2850 pairs=143862 rows=61402 loss=0.6023 rank=0.6023 aux=-0.0000 gn=0.97 20m11s
+[encoder] step=2900 pairs=146385 rows=62479 loss=0.8276 rank=0.8276 aux=0.0000 gn=1.98 20m27s
+[encoder] step=2950 pairs=148893 rows=63552 loss=0.7136 rank=0.7136 aux=0.0000 gn=1.47 20m43s
+[encoder] step=3000 pairs=151422 rows=64627 loss=0.7456 rank=0.7456 aux=0.0000 gn=2.37 21m00s
+[encoder] step=3050 pairs=153930 rows=65701 loss=0.6483 rank=0.6483 aux=0.0000 gn=0.72 21m16s
+[encoder] step=3100 pairs=156409 rows=66768 loss=0.6189 rank=0.6189 aux=0.0000 gn=0.94 21m32s
+[encoder] step=3150 pairs=159070 rows=67882 loss=0.6214 rank=0.6214 aux=0.0000 gn=0.89 21m50s
+[encoder] step=3200 pairs=161503 rows=68939 loss=0.6451 rank=0.6451 aux=0.0000 gn=0.93 22m06s
+[encoder] step=3250 pairs=164021 rows=70018 loss=0.5542 rank=0.5542 aux=-0.0000 gn=0.88 22m22s
+[encoder] step=3300 pairs=166610 rows=71113 loss=0.6133 rank=0.6133 aux=0.0000 gn=0.81 22m39s
+[encoder] step=3350 pairs=169121 rows=72186 loss=0.5202 rank=0.5202 aux=0.0000 gn=1.00 22m54s
+[encoder] step=3400 pairs=171541 rows=73236 loss=0.7612 rank=0.7612 aux=0.0000 gn=1.32 23m10s
+[encoder] step=3450 pairs=174137 rows=74334 loss=0.5699 rank=0.5699 aux=-0.0000 gn=0.77 23m27s
+[encoder] step=3500 pairs=176739 rows=75436 loss=0.6331 rank=0.6331 aux=0.0000 gn=1.31 23m44s
+[encoder] step=3550 pairs=179381 rows=76543 loss=0.6015 rank=0.6015 aux=0.0000 gn=0.84 24m00s
+[encoder] step=3600 pairs=181711 rows=77570 loss=0.6368 rank=0.6368 aux=0.0000 gn=1.40 24m16s
+[encoder] step=3650 pairs=184292 rows=78665 loss=0.6946 rank=0.6946 aux=0.0000 gn=1.97 24m32s
+[encoder] step=3700 pairs=186893 rows=79762 loss=0.7344 rank=0.7344 aux=0.0000 gn=1.14 24m49s
+[encoder] step=3750 pairs=189459 rows=80853 loss=0.8157 rank=0.8157 aux=0.0000 gn=2.21 25m05s
+[encoder] step=3800 pairs=192039 rows=81944 loss=0.5664 rank=0.5664 aux=0.0000 gn=1.17 25m20s
+[encoder] step=3850 pairs=194523 rows=83007 loss=0.7418 rank=0.7418 aux=0.0000 gn=1.41 25m36s
+[encoder] step=3900 pairs=197099 rows=84095 loss=0.4992 rank=0.4992 aux=0.0000 gn=1.40 25m53s
+[encoder] step=3950 pairs=199594 rows=85168 loss=0.4428 rank=0.4428 aux=0.0000 gn=1.20 26m08s
+[encoder] step=4000 pairs=202082 rows=86236 loss=0.5797 rank=0.5797 aux=-0.0000 gn=0.97 26m23s
+[encoder] step=4050 pairs=204644 rows=87323 loss=0.4777 rank=0.4777 aux=0.0000 gn=1.42 26m39s
+[encoder] step=4100 pairs=207190 rows=88403 loss=0.5251 rank=0.5251 aux=0.0000 gn=0.98 26m55s
+[encoder] step=4150 pairs=209716 rows=89483 loss=0.7710 rank=0.7710 aux=-0.0000 gn=1.81 27m11s
+[encoder] step=4200 pairs=212269 rows=90568 loss=0.6945 rank=0.6945 aux=0.0000 gn=1.12 27m27s
+[encoder] step=4250 pairs=214691 rows=91614 loss=0.6344 rank=0.6344 aux=0.0000 gn=1.17 27m43s
+[encoder] step=4300 pairs=217179 rows=92683 loss=0.4893 rank=0.4893 aux=0.0000 gn=1.29 27m58s
+[encoder] step=4350 pairs=219736 rows=93772 loss=0.6324 rank=0.6324 aux=0.0000 gn=1.08 28m14s
+[encoder] step=4400 pairs=222190 rows=94830 loss=0.8445 rank=0.8445 aux=0.0000 gn=2.94 28m30s
+[encoder] step=4450 pairs=224671 rows=95894 loss=0.6104 rank=0.6104 aux=0.0000 gn=1.10 28m45s
+[encoder] step=4500 pairs=227307 rows=97001 loss=0.6765 rank=0.6765 aux=-0.0000 gn=1.04 29m01s
+[encoder] step=4550 pairs=229801 rows=98069 loss=0.6067 rank=0.6067 aux=0.0000 gn=0.98 29m16s
+[encoder] step=4600 pairs=232386 rows=99165 loss=0.5536 rank=0.5536 aux=0.0000 gn=0.92 29m32s
+[encoder] step=4650 pairs=234938 rows=100251 loss=0.5247 rank=0.5247 aux=0.0000 gn=1.26 29m47s
+[encoder] step=4700 pairs=237402 rows=101312 loss=0.6448 rank=0.6448 aux=0.0000 gn=0.77 30m03s
+[encoder] step=4750 pairs=239912 rows=102385 loss=0.7494 rank=0.7494 aux=0.0000 gn=1.87 30m18s
+[encoder] step=4800 pairs=242540 rows=103490 loss=0.5708 rank=0.5708 aux=0.0000 gn=0.97 30m35s
+[encoder] step=4850 pairs=244913 rows=104533 loss=0.8911 rank=0.8911 aux=-0.0000 gn=3.53 30m49s
+[encoder] step=4900 pairs=247406 rows=105602 loss=0.6255 rank=0.6255 aux=0.0000 gn=1.07 31m05s
+[encoder] step=4950 pairs=250067 rows=106717 loss=0.5903 rank=0.5903 aux=0.0000 gn=1.02 31m21s
+[encoder] step=5000 pairs=252630 rows=107803 loss=0.6791 rank=0.6791 aux=0.0000 gn=1.70 31m37s
+[encoder] step=5050 pairs=255157 rows=108882 loss=0.9110 rank=0.9110 aux=0.0000 gn=3.21 31m53s
+[encoder] step=5100 pairs=257730 rows=109971 loss=0.6178 rank=0.6178 aux=0.0000 gn=1.37 32m08s
+[encoder] step=5150 pairs=260237 rows=111043 loss=0.9226 rank=0.9226 aux=0.0000 gn=3.33 32m23s
+[encoder] step=5200 pairs=262825 rows=112138 loss=0.6240 rank=0.6240 aux=0.0000 gn=1.04 32m39s
+[encoder] step=5250 pairs=265257 rows=113190 loss=0.6155 rank=0.6155 aux=-0.0000 gn=0.88 32m55s
+[encoder] step=5300 pairs=267829 rows=114280 loss=0.6021 rank=0.6021 aux=-0.0000 gn=0.87 33m11s
+[encoder] step=5350 pairs=270378 rows=115363 loss=0.5980 rank=0.5980 aux=0.0000 gn=0.74 33m26s
+[encoder] step=5400 pairs=272937 rows=116450 loss=0.8013 rank=0.8013 aux=-0.0000 gn=2.90 33m42s
+[encoder] step=5450 pairs=275479 rows=117532 loss=0.5467 rank=0.5467 aux=0.0000 gn=0.81 33m58s
+[encoder] step=5500 pairs=277980 rows=118602 loss=0.9951 rank=0.9951 aux=0.0000 gn=5.01 34m13s
+[encoder] step=5550 pairs=280466 rows=119670 loss=0.5124 rank=0.5124 aux=0.0000 gn=1.25 34m28s
+[encoder] step=5600 pairs=283072 rows=120768 loss=0.6665 rank=0.6665 aux=0.0000 gn=0.97 34m44s
+[encoder] step=5650 pairs=285616 rows=121851 loss=0.5868 rank=0.5868 aux=0.0000 gn=0.89 34m59s
+[encoder] step=5700 pairs=288091 rows=122915 loss=0.6111 rank=0.6111 aux=0.0000 gn=1.16 35m14s
+[encoder] step=5750 pairs=290539 rows=123976 loss=0.6155 rank=0.6155 aux=-0.0000 gn=0.68 35m29s
+[encoder] step=5800 pairs=293064 rows=125054 loss=0.5798 rank=0.5798 aux=-0.0000 gn=1.19 35m45s
+[encoder] step=5850 pairs=295619 rows=126138 loss=0.5498 rank=0.5498 aux=0.0000 gn=1.08 36m00s
+[encoder] step=5900 pairs=298159 rows=127220 loss=0.8067 rank=0.8067 aux=0.0000 gn=2.19 36m17s
+[encoder] snapshot runs/d2v_e1_e3/h4c/shared/train/A/s1/views_300000.pt step=5938 pair_views=300047
+[encoder] step=5950 pairs=300658 rows=128290 loss=0.5082 rank=0.5082 aux=0.0000 gn=0.95 36m33s
+[encoder] step=6000 pairs=303191 rows=129373 loss=0.5114 rank=0.5114 aux=-0.0000 gn=0.96 36m49s
+[encoder] step=6050 pairs=305725 rows=130452 loss=0.7080 rank=0.7080 aux=0.0000 gn=1.76 37m04s
+[encoder] step=6100 pairs=308202 rows=131518 loss=0.4879 rank=0.4879 aux=-0.0000 gn=1.12 37m20s
+[encoder] step=6150 pairs=310775 rows=132607 loss=0.5208 rank=0.5208 aux=0.0000 gn=1.41 37m35s
+[encoder] step=6200 pairs=313314 rows=133688 loss=0.5910 rank=0.5910 aux=-0.0000 gn=0.63 37m50s
+[encoder] step=6250 pairs=315872 rows=134776 loss=0.8013 rank=0.8013 aux=0.0000 gn=2.20 38m06s
+[encoder] step=6300 pairs=318429 rows=135864 loss=0.7372 rank=0.7372 aux=0.0000 gn=1.55 38m22s
+[encoder] step=6350 pairs=320906 rows=136927 loss=0.7066 rank=0.7066 aux=-0.0000 gn=0.81 38m37s
+[encoder] step=6400 pairs=323499 rows=138022 loss=0.6491 rank=0.6491 aux=-0.0000 gn=0.91 38m52s
+[encoder] step=6450 pairs=326027 rows=139102 loss=0.7388 rank=0.7388 aux=0.0000 gn=1.71 39m07s
+[encoder] step=6500 pairs=328497 rows=140166 loss=0.6345 rank=0.6345 aux=-0.0000 gn=0.74 39m23s
+[encoder] step=6550 pairs=331037 rows=141245 loss=0.7226 rank=0.7226 aux=0.0000 gn=1.29 39m38s
+[encoder] step=6600 pairs=333604 rows=142331 loss=0.5729 rank=0.5729 aux=0.0000 gn=0.91 39m53s
+[encoder] step=6650 pairs=336130 rows=143411 loss=0.6300 rank=0.6300 aux=0.0000 gn=1.61 40m09s
+[encoder] step=6700 pairs=338589 rows=144470 loss=0.6255 rank=0.6255 aux=0.0000 gn=0.99 40m24s
+[encoder] step=6750 pairs=341068 rows=145537 loss=0.5829 rank=0.5829 aux=-0.0000 gn=0.78 40m39s
+[encoder] step=6800 pairs=343490 rows=146585 loss=0.4832 rank=0.4832 aux=0.0000 gn=1.15 40m54s
+[encoder] step=6850 pairs=345996 rows=147654 loss=0.6182 rank=0.6182 aux=0.0000 gn=0.88 41m10s
+[encoder] step=6900 pairs=348391 rows=148695 loss=0.4289 rank=0.4289 aux=-0.0000 gn=0.92 41m25s
+[encoder] step=6950 pairs=350950 rows=149784 loss=0.5991 rank=0.5991 aux=-0.0000 gn=0.64 41m41s
+[encoder] step=7000 pairs=353489 rows=150867 loss=0.7604 rank=0.7604 aux=-0.0000 gn=1.98 41m56s
+[encoder] step=7050 pairs=356021 rows=151946 loss=0.6705 rank=0.6705 aux=0.0000 gn=0.98 42m12s
+[encoder] step=7100 pairs=358465 rows=153002 loss=0.6958 rank=0.6958 aux=0.0000 gn=0.82 42m26s
+[encoder] step=7150 pairs=360830 rows=154037 loss=0.6174 rank=0.6174 aux=0.0000 gn=2.30 42m41s
+[encoder] step=7200 pairs=363307 rows=155101 loss=0.5068 rank=0.5068 aux=0.0000 gn=1.17 42m56s
+[encoder] step=7250 pairs=365901 rows=156197 loss=0.6482 rank=0.6482 aux=-0.0000 gn=0.91 43m12s
+[encoder] step=7300 pairs=368458 rows=157281 loss=0.6848 rank=0.6848 aux=0.0000 gn=0.95 43m27s
+[encoder] step=7350 pairs=370775 rows=158306 loss=0.7796 rank=0.7796 aux=0.0000 gn=1.74 43m42s
+[encoder] step=7400 pairs=373331 rows=159391 loss=0.6207 rank=0.6207 aux=0.0000 gn=1.47 43m57s
+[encoder] step=7450 pairs=375888 rows=160478 loss=0.5613 rank=0.5613 aux=0.0000 gn=1.85 44m12s
+[encoder] step=7500 pairs=378478 rows=161571 loss=0.6366 rank=0.6366 aux=0.0000 gn=1.39 44m28s
+[encoder] step=7550 pairs=380968 rows=162638 loss=0.5367 rank=0.5367 aux=0.0000 gn=1.74 44m43s
+[encoder] step=7600 pairs=383545 rows=163730 loss=0.5579 rank=0.5579 aux=0.0000 gn=1.35 44m58s
+[encoder] step=7650 pairs=386029 rows=164796 loss=0.8113 rank=0.8113 aux=0.0000 gn=1.94 45m13s
+[encoder] step=7700 pairs=388643 rows=165895 loss=0.5545 rank=0.5545 aux=0.0000 gn=0.65 45m29s
+[encoder] step=7750 pairs=391084 rows=166948 loss=0.5135 rank=0.5135 aux=0.0000 gn=0.91 45m44s
+[encoder] step=7800 pairs=393600 rows=168023 loss=0.6970 rank=0.6970 aux=0.0000 gn=1.36 45m59s
+[encoder] step=7850 pairs=396036 rows=169076 loss=0.5508 rank=0.5508 aux=0.0000 gn=1.08 46m14s
+[encoder] step=7900 pairs=398701 rows=170192 loss=0.5646 rank=0.5646 aux=0.0000 gn=0.70 46m30s
+[encoder] step=7950 pairs=401194 rows=171263 loss=0.7038 rank=0.7038 aux=0.0000 gn=1.15 46m45s
+[encoder] step=8000 pairs=403709 rows=172336 loss=0.6100 rank=0.6100 aux=0.0000 gn=0.82 47m00s
+[encoder] step=8050 pairs=406332 rows=173443 loss=0.6069 rank=0.6069 aux=0.0000 gn=0.87 47m16s
+[encoder] step=8100 pairs=408734 rows=174488 loss=0.4247 rank=0.4247 aux=0.0000 gn=1.46 47m31s
+[encoder] step=8150 pairs=411350 rows=175591 loss=0.4281 rank=0.4281 aux=0.0000 gn=1.78 47m46s
+[encoder] step=8200 pairs=413776 rows=176641 loss=0.6627 rank=0.6627 aux=0.0000 gn=0.49 48m01s
+[encoder] step=8250 pairs=416291 rows=177714 loss=0.8468 rank=0.8468 aux=-0.0000 gn=2.11 48m16s
+[encoder] step=8300 pairs=418787 rows=178784 loss=0.6891 rank=0.6891 aux=0.0000 gn=0.60 48m31s
+[encoder] step=8350 pairs=421472 rows=179902 loss=0.5462 rank=0.5462 aux=-0.0000 gn=0.75 48m47s
+[encoder] step=8400 pairs=423990 rows=180976 loss=0.5838 rank=0.5838 aux=0.0000 gn=0.83 49m02s
+[encoder] step=8450 pairs=426522 rows=182053 loss=0.5168 rank=0.5168 aux=0.0000 gn=0.95 49m18s
+[encoder] step=8500 pairs=429055 rows=183134 loss=0.5717 rank=0.5717 aux=0.0000 gn=0.97 49m33s
+[encoder] step=8550 pairs=431551 rows=184206 loss=0.7258 rank=0.7258 aux=0.0000 gn=1.92 49m48s
+[encoder] step=8600 pairs=434003 rows=185264 loss=0.4250 rank=0.4250 aux=0.0000 gn=0.88 50m02s
+[encoder] step=8650 pairs=436528 rows=186340 loss=0.7572 rank=0.7572 aux=-0.0000 gn=2.60 50m17s
+[encoder] step=8700 pairs=438993 rows=187397 loss=0.4165 rank=0.4165 aux=0.0000 gn=1.06 50m32s
+[encoder] step=8750 pairs=441583 rows=188495 loss=0.5954 rank=0.5954 aux=0.0000 gn=0.73 50m48s
+[encoder] step=8800 pairs=444031 rows=189552 loss=0.6941 rank=0.6941 aux=0.0000 gn=1.88 51m03s
+[encoder] step=8850 pairs=446520 rows=190622 loss=0.6198 rank=0.6198 aux=-0.0000 gn=0.70 51m18s
+[encoder] step=8900 pairs=449115 rows=191715 loss=0.7393 rank=0.7393 aux=0.0000 gn=1.21 51m33s
+[encoder] step=8950 pairs=451586 rows=192777 loss=0.6567 rank=0.6567 aux=-0.0000 gn=0.70 51m48s
+[encoder] step=9000 pairs=454169 rows=193872 loss=0.5998 rank=0.5998 aux=0.0000 gn=0.82 52m03s
+[encoder] step=9050 pairs=456739 rows=194963 loss=0.6686 rank=0.6686 aux=-0.0000 gn=1.40 52m18s
+[encoder] step=9100 pairs=459176 rows=196019 loss=0.6569 rank=0.6569 aux=0.0000 gn=0.53 52m33s
+[encoder] step=9150 pairs=461748 rows=197110 loss=0.5850 rank=0.5850 aux=-0.0000 gn=0.98 52m48s
+[encoder] step=9200 pairs=464234 rows=198180 loss=0.5375 rank=0.5375 aux=-0.0000 gn=0.66 53m03s
+[encoder] step=9250 pairs=466761 rows=199258 loss=0.6517 rank=0.6517 aux=0.0000 gn=1.41 53m18s
+[encoder] step=9300 pairs=469342 rows=200348 loss=0.5468 rank=0.5468 aux=0.0000 gn=1.10 53m33s
+[encoder] step=9350 pairs=471860 rows=201424 loss=0.5249 rank=0.5249 aux=0.0000 gn=1.24 53m49s
+[encoder] step=9400 pairs=474362 rows=202493 loss=0.5322 rank=0.5322 aux=0.0000 gn=1.01 54m03s
+[encoder] step=9450 pairs=476772 rows=203540 loss=0.6178 rank=0.6178 aux=-0.0000 gn=0.64 54m18s
+[encoder] step=9500 pairs=479313 rows=204620 loss=0.5975 rank=0.5975 aux=0.0000 gn=1.36 54m33s
+[encoder] step=9550 pairs=481811 rows=205692 loss=0.6913 rank=0.6913 aux=0.0000 gn=1.65 54m48s
+[encoder] step=9600 pairs=484202 rows=206735 loss=0.5346 rank=0.5346 aux=0.0000 gn=1.23 55m03s
+[encoder] step=9650 pairs=486688 rows=207805 loss=0.5562 rank=0.5562 aux=0.0000 gn=1.40 55m18s
+[encoder] step=9700 pairs=489358 rows=208917 loss=0.8570 rank=0.8570 aux=0.0000 gn=2.54 55m33s
+[encoder] step=9750 pairs=491906 rows=210001 loss=0.4248 rank=0.4248 aux=0.0000 gn=1.24 55m48s
+[encoder] step=9800 pairs=494360 rows=211062 loss=0.4135 rank=0.4135 aux=0.0000 gn=1.13 56m03s
+[encoder] step=9850 pairs=496855 rows=212131 loss=0.6709 rank=0.6709 aux=0.0000 gn=0.62 56m18s
+[encoder] step=9900 pairs=499374 rows=213207 loss=0.7286 rank=0.7286 aux=0.0000 gn=1.50 56m33s
+[encoder] step=9950 pairs=501828 rows=214265 loss=0.6359 rank=0.6359 aux=0.0000 gn=1.38 56m48s
+[encoder] step=10000 pairs=504385 rows=215350 loss=0.6181 rank=0.6181 aux=0.0000 gn=0.80 57m03s
+[encoder] step=10050 pairs=506941 rows=216433 loss=0.5003 rank=0.5003 aux=0.0000 gn=1.12 57m19s
+[encoder] step=10100 pairs=509549 rows=217533 loss=0.5804 rank=0.5804 aux=0.0000 gn=0.93 57m34s
+[encoder] step=10150 pairs=512118 rows=218623 loss=0.5648 rank=0.5648 aux=0.0000 gn=0.84 57m50s
+[encoder] step=10200 pairs=514632 rows=219699 loss=0.7206 rank=0.7206 aux=0.0000 gn=1.10 58m05s
+[encoder] step=10250 pairs=517126 rows=220768 loss=0.5965 rank=0.5965 aux=-0.0000 gn=0.87 58m22s
+[encoder] step=10300 pairs=519717 rows=221860 loss=1.0554 rank=1.0554 aux=0.0000 gn=5.02 58m37s
+[encoder] step=10350 pairs=522200 rows=222927 loss=0.6120 rank=0.6120 aux=0.0000 gn=0.90 58m52s
+[encoder] step=10400 pairs=524720 rows=224004 loss=0.5382 rank=0.5382 aux=0.0000 gn=1.00 59m07s
+[encoder] step=10450 pairs=527131 rows=225048 loss=0.5294 rank=0.5294 aux=-0.0000 gn=0.96 59m21s
+[encoder] step=10500 pairs=529600 rows=226108 loss=0.6274 rank=0.6274 aux=0.0000 gn=1.25 59m36s
+[encoder] step=10550 pairs=532206 rows=227207 loss=0.7194 rank=0.7194 aux=0.0000 gn=0.84 59m51s
+[encoder] step=10600 pairs=534732 rows=228285 loss=0.5979 rank=0.5979 aux=-0.0000 gn=0.82 1h00m06s
+[encoder] step=10650 pairs=537210 rows=229353 loss=0.6016 rank=0.6016 aux=0.0000 gn=0.63 1h00m22s
+[encoder] step=10700 pairs=539722 rows=230429 loss=0.4608 rank=0.4608 aux=0.0000 gn=1.28 1h00m36s
+[encoder] step=10750 pairs=542181 rows=231489 loss=0.6575 rank=0.6575 aux=0.0000 gn=1.99 1h00m51s
+[encoder] step=10800 pairs=544739 rows=232575 loss=0.8521 rank=0.8521 aux=0.0000 gn=2.66 1h01m07s
+[encoder] step=10850 pairs=547338 rows=233669 loss=0.6484 rank=0.6484 aux=0.0000 gn=1.59 1h01m22s
+[encoder] step=10900 pairs=549799 rows=234731 loss=0.5922 rank=0.5922 aux=0.0000 gn=0.85 1h01m37s
+[encoder] step=10950 pairs=552328 rows=235808 loss=0.6436 rank=0.6436 aux=-0.0000 gn=0.84 1h01m52s
+[encoder] step=11000 pairs=554849 rows=236886 loss=0.6173 rank=0.6173 aux=0.0000 gn=1.41 1h02m07s
+[encoder] step=11050 pairs=557420 rows=237975 loss=0.6394 rank=0.6394 aux=0.0000 gn=0.60 1h02m22s
+[encoder] step=11100 pairs=560051 rows=239081 loss=0.6229 rank=0.6229 aux=-0.0000 gn=0.72 1h02m38s
+[encoder] step=11150 pairs=562634 rows=240179 loss=0.5701 rank=0.5701 aux=0.0000 gn=0.78 1h02m53s
+[encoder] step=11200 pairs=565094 rows=241242 loss=0.4485 rank=0.4485 aux=0.0000 gn=1.13 1h03m08s
+[encoder] step=11250 pairs=567616 rows=242320 loss=0.6502 rank=0.6502 aux=0.0000 gn=0.69 1h03m23s
+[encoder] step=11300 pairs=570257 rows=243429 loss=0.6045 rank=0.6045 aux=0.0000 gn=1.80 1h03m38s
+[encoder] step=11350 pairs=572678 rows=244477 loss=0.6058 rank=0.6058 aux=0.0000 gn=1.03 1h03m53s
+[encoder] step=11400 pairs=575131 rows=245538 loss=0.4698 rank=0.4698 aux=0.0000 gn=0.81 1h04m08s
+[encoder] step=11450 pairs=577655 rows=246615 loss=0.5422 rank=0.5422 aux=-0.0000 gn=0.82 1h04m22s
+[encoder] step=11500 pairs=580128 rows=247679 loss=0.6531 rank=0.6531 aux=-0.0000 gn=0.70 1h04m37s
+[encoder] step=11550 pairs=582628 rows=248754 loss=0.5692 rank=0.5692 aux=0.0000 gn=1.26 1h04m52s
+[encoder] step=11600 pairs=585179 rows=249838 loss=0.7224 rank=0.7224 aux=0.0000 gn=1.30 1h05m07s
+[encoder] step=11650 pairs=587736 rows=250926 loss=0.5526 rank=0.5526 aux=0.0000 gn=0.94 1h05m22s
+[encoder] step=11700 pairs=590286 rows=252009 loss=0.8802 rank=0.8802 aux=-0.0000 gn=2.42 1h05m37s
+[encoder] step=11750 pairs=592830 rows=253091 loss=0.5954 rank=0.5954 aux=0.0000 gn=0.43 1h05m52s
+[encoder] step=11800 pairs=595377 rows=254174 loss=0.5228 rank=0.5228 aux=-0.0000 gn=0.84 1h06m07s
+[encoder] step=11850 pairs=598015 rows=255284 loss=0.5167 rank=0.5167 aux=-0.0000 gn=0.54 1h06m22s
+[encoder] step=11900 pairs=600570 rows=256370 loss=0.6845 rank=0.6845 aux=-0.0000 gn=0.58 1h06m37s
+[encoder] step=11950 pairs=603168 rows=257466 loss=0.6155 rank=0.6155 aux=-0.0000 gn=0.48 1h06m53s
+[encoder] step=12000 pairs=605698 rows=258543 loss=0.7001 rank=0.7001 aux=0.0000 gn=1.72 1h07m08s
+[encoder] step=12050 pairs=608128 rows=259595 loss=0.6846 rank=0.6846 aux=0.0000 gn=0.87 1h07m22s
+[encoder] step=12100 pairs=610582 rows=260654 loss=0.5413 rank=0.5413 aux=0.0000 gn=0.90 1h07m36s
+[encoder] step=12150 pairs=613106 rows=261730 loss=0.4995 rank=0.4995 aux=0.0000 gn=0.85 1h07m52s
+[encoder] step=12200 pairs=615576 rows=262794 loss=0.6120 rank=0.6120 aux=0.0000 gn=0.87 1h08m06s
+[encoder] step=12250 pairs=618159 rows=263889 loss=0.5742 rank=0.5742 aux=0.0000 gn=1.32 1h08m22s
+[encoder] step=12300 pairs=620610 rows=264945 loss=0.4632 rank=0.4632 aux=0.0000 gn=1.10 1h08m37s
+[encoder] step=12350 pairs=623226 rows=266048 loss=0.6609 rank=0.6609 aux=0.0000 gn=1.24 1h08m53s
+[encoder] step=12400 pairs=625740 rows=267122 loss=0.6674 rank=0.6674 aux=0.0000 gn=0.71 1h09m08s
+[encoder] step=12450 pairs=628330 rows=268220 loss=0.7172 rank=0.7172 aux=0.0000 gn=0.93 1h09m23s
+[encoder] step=12500 pairs=630807 rows=269283 loss=1.4841 rank=1.4841 aux=0.0000 gn=9.88 1h09m38s
+[encoder] step=12550 pairs=633255 rows=270342 loss=0.8033 rank=0.8033 aux=0.0000 gn=1.72 1h09m52s
+[encoder] step=12600 pairs=635754 rows=271408 loss=0.6602 rank=0.6602 aux=0.0000 gn=1.16 1h10m07s
+[encoder] step=12650 pairs=638309 rows=272494 loss=0.6808 rank=0.6808 aux=0.0000 gn=1.01 1h10m22s
+[encoder] step=12700 pairs=640798 rows=273562 loss=0.4525 rank=0.4525 aux=0.0000 gn=1.27 1h10m37s
+[encoder] step=12750 pairs=643201 rows=274605 loss=0.4414 rank=0.4414 aux=0.0000 gn=1.01 1h10m51s
+[encoder] step=12800 pairs=645739 rows=275683 loss=0.4346 rank=0.4346 aux=0.0000 gn=1.01 1h11m06s
+[encoder] step=12850 pairs=648245 rows=276756 loss=0.6772 rank=0.6772 aux=-0.0000 gn=0.55 1h11m21s
+[encoder] step=12900 pairs=650785 rows=277840 loss=0.5496 rank=0.5496 aux=-0.0000 gn=0.81 1h11m36s
+[encoder] step=12950 pairs=653248 rows=278900 loss=0.5956 rank=0.5956 aux=-0.0000 gn=0.53 1h11m50s
+[encoder] step=13000 pairs=655769 rows=279978 loss=0.5313 rank=0.5313 aux=-0.0000 gn=0.96 1h12m06s
+[encoder] step=13050 pairs=658341 rows=281068 loss=0.7789 rank=0.7789 aux=-0.0000 gn=1.11 1h12m20s
+[encoder] step=13100 pairs=660877 rows=282147 loss=0.6787 rank=0.6787 aux=0.0000 gn=1.19 1h12m35s
+[encoder] step=13150 pairs=663340 rows=283212 loss=0.5621 rank=0.5621 aux=0.0000 gn=0.76 1h12m50s
+[encoder] step=13200 pairs=665671 rows=284239 loss=0.5083 rank=0.5083 aux=-0.0000 gn=1.02 1h13m04s
+[encoder] step=13250 pairs=668247 rows=285326 loss=0.6581 rank=0.6581 aux=0.0000 gn=0.95 1h13m19s
+[encoder] step=13300 pairs=670762 rows=286398 loss=0.5413 rank=0.5413 aux=0.0000 gn=1.00 1h13m34s
+[encoder] step=13350 pairs=673295 rows=287477 loss=0.5624 rank=0.5624 aux=0.0000 gn=1.18 1h13m49s
+[encoder] step=13400 pairs=675759 rows=288538 loss=0.6026 rank=0.6026 aux=0.0000 gn=0.65 1h14m04s
+[encoder] step=13450 pairs=678294 rows=289619 loss=0.4687 rank=0.4687 aux=0.0000 gn=1.15 1h14m19s
+[encoder] step=13500 pairs=680774 rows=290683 loss=0.7286 rank=0.7286 aux=0.0000 gn=2.10 1h14m34s
+[encoder] step=13550 pairs=683448 rows=291798 loss=0.4657 rank=0.4657 aux=0.0000 gn=1.46 1h14m49s
+[encoder] step=13600 pairs=685996 rows=292883 loss=0.6525 rank=0.6525 aux=-0.0000 gn=0.53 1h15m04s
+[encoder] step=13650 pairs=688632 rows=293988 loss=0.6855 rank=0.6855 aux=0.0000 gn=1.06 1h15m20s
+[encoder] step=13700 pairs=691273 rows=295095 loss=0.6181 rank=0.6181 aux=0.0000 gn=0.68 1h15m35s
+[encoder] step=13750 pairs=693747 rows=296157 loss=0.4636 rank=0.4636 aux=0.0000 gn=0.69 1h15m50s
+[encoder] step=13800 pairs=696327 rows=297248 loss=0.7859 rank=0.7859 aux=0.0000 gn=1.70 1h16m05s
+[encoder] step=13850 pairs=698761 rows=298297 loss=0.5946 rank=0.5946 aux=-0.0000 gn=0.51 1h16m19s
+[encoder] step=13900 pairs=701264 rows=299369 loss=0.6628 rank=0.6628 aux=0.0000 gn=0.53 1h16m34s
+[encoder] step=13950 pairs=703786 rows=300446 loss=0.6106 rank=0.6106 aux=-0.0000 gn=0.67 1h16m49s
+[encoder] step=14000 pairs=706285 rows=301516 loss=0.5791 rank=0.5791 aux=0.0000 gn=0.62 1h17m04s
+[encoder] step=14050 pairs=708911 rows=302623 loss=0.7401 rank=0.7401 aux=0.0000 gn=2.04 1h17m19s
+[encoder] step=14100 pairs=711316 rows=303668 loss=0.4433 rank=0.4433 aux=0.0000 gn=1.07 1h17m34s
+[encoder] step=14150 pairs=713683 rows=304706 loss=0.5841 rank=0.5841 aux=-0.0000 gn=0.89 1h17m48s
+[encoder] step=14200 pairs=716141 rows=305766 loss=0.5342 rank=0.5342 aux=-0.0000 gn=0.88 1h18m03s
+[encoder] step=14250 pairs=718644 rows=306839 loss=0.5820 rank=0.5820 aux=-0.0000 gn=0.46 1h18m18s
+[encoder] step=14300 pairs=721243 rows=307936 loss=0.7025 rank=0.7025 aux=0.0000 gn=0.90 1h18m33s
+[encoder] step=14350 pairs=723752 rows=309011 loss=0.4651 rank=0.4651 aux=0.0000 gn=1.02 1h18m48s
+[encoder] step=14400 pairs=726339 rows=310106 loss=0.5125 rank=0.5125 aux=0.0000 gn=0.90 1h19m03s
+[encoder] step=14450 pairs=728863 rows=311183 loss=0.5022 rank=0.5022 aux=-0.0000 gn=0.98 1h19m18s
+[encoder] step=14500 pairs=731415 rows=312269 loss=0.7624 rank=0.7624 aux=0.0000 gn=1.79 1h19m33s
+[encoder] step=14550 pairs=734068 rows=313381 loss=0.6349 rank=0.6349 aux=0.0000 gn=0.97 1h19m48s
+[encoder] step=14600 pairs=736601 rows=314461 loss=0.6170 rank=0.6170 aux=0.0000 gn=0.74 1h20m03s
+[encoder] step=14650 pairs=739054 rows=315522 loss=0.5656 rank=0.5656 aux=0.0000 gn=0.64 1h20m18s
+[encoder] step=14700 pairs=741487 rows=316575 loss=0.6390 rank=0.6390 aux=0.0000 gn=0.67 1h20m33s
+[encoder] step=14750 pairs=744146 rows=317690 loss=0.5610 rank=0.5610 aux=-0.0000 gn=0.60 1h20m48s
+[encoder] step=14800 pairs=746581 rows=318745 loss=0.6644 rank=0.6644 aux=-0.0000 gn=0.64 1h21m03s
+[encoder] step=14850 pairs=749125 rows=319826 loss=0.4604 rank=0.4604 aux=0.0000 gn=0.88 1h21m18s
+[encoder] step=14900 pairs=751679 rows=320909 loss=0.6947 rank=0.6947 aux=0.0000 gn=1.67 1h21m34s
+[encoder] step=14950 pairs=754169 rows=321978 loss=0.5292 rank=0.5292 aux=0.0000 gn=0.71 1h21m48s
+[encoder] step=15000 pairs=756697 rows=323056 loss=0.6506 rank=0.6506 aux=0.0000 gn=0.41 1h22m03s
+[encoder] step=15050 pairs=759235 rows=324134 loss=0.7075 rank=0.7075 aux=0.0000 gn=1.51 1h22m18s
+[encoder] step=15100 pairs=761783 rows=325214 loss=0.8147 rank=0.8147 aux=0.0000 gn=2.06 1h22m33s
+[encoder] step=15150 pairs=764305 rows=326288 loss=0.7071 rank=0.7071 aux=0.0000 gn=1.42 1h22m48s
+[encoder] step=15200 pairs=766930 rows=327392 loss=0.6335 rank=0.6335 aux=-0.0000 gn=0.57 1h23m04s
+[encoder] step=15250 pairs=769518 rows=328487 loss=0.4786 rank=0.4786 aux=0.0000 gn=0.89 1h23m19s
+[encoder] step=15300 pairs=772189 rows=329603 loss=0.7418 rank=0.7418 aux=0.0000 gn=1.08 1h23m34s
+[encoder] step=15350 pairs=774549 rows=330639 loss=0.7047 rank=0.7047 aux=-0.0000 gn=1.37 1h23m48s
+[encoder] step=15400 pairs=777091 rows=331722 loss=0.5781 rank=0.5781 aux=-0.0000 gn=0.77 1h24m03s
+[encoder] step=15450 pairs=779585 rows=332789 loss=0.4742 rank=0.4742 aux=0.0000 gn=1.40 1h24m18s
+[encoder] step=15500 pairs=782118 rows=333866 loss=0.6107 rank=0.6107 aux=0.0000 gn=0.68 1h24m33s
+[encoder] step=15550 pairs=784699 rows=334961 loss=0.9406 rank=0.9406 aux=0.0000 gn=2.28 1h24m48s
+[encoder] step=15600 pairs=787225 rows=336039 loss=0.5223 rank=0.5223 aux=-0.0000 gn=0.65 1h25m03s
+[encoder] step=15650 pairs=789721 rows=337110 loss=0.7134 rank=0.7134 aux=0.0000 gn=1.60 1h25m18s
+[encoder] step=15700 pairs=792158 rows=338166 loss=0.5064 rank=0.5064 aux=0.0000 gn=0.86 1h25m32s
+[encoder] step=15750 pairs=794630 rows=339230 loss=0.5189 rank=0.5189 aux=0.0000 gn=0.92 1h25m47s
+[encoder] step=15800 pairs=797113 rows=340296 loss=0.5093 rank=0.5093 aux=-0.0000 gn=0.67 1h26m02s
+[encoder] step=15850 pairs=799588 rows=341359 loss=0.6448 rank=0.6448 aux=-0.0000 gn=0.71 1h26m17s
+[encoder] step=15900 pairs=802083 rows=342427 loss=0.5438 rank=0.5438 aux=-0.0000 gn=0.57 1h26m31s
+[encoder] step=15950 pairs=804528 rows=343484 loss=0.5594 rank=0.5594 aux=0.0000 gn=0.81 1h26m46s
+[encoder] step=16000 pairs=807090 rows=344573 loss=0.5168 rank=0.5168 aux=0.0000 gn=0.87 1h27m01s
+[encoder] step=16050 pairs=809715 rows=345678 loss=0.7177 rank=0.7177 aux=-0.0000 gn=0.94 1h27m17s
+[encoder] step=16100 pairs=812217 rows=346747 loss=0.4979 rank=0.4979 aux=-0.0000 gn=0.74 1h27m32s
+[encoder] step=16150 pairs=814701 rows=347812 loss=0.5229 rank=0.5229 aux=-0.0000 gn=0.73 1h27m46s
+[encoder] step=16200 pairs=817303 rows=348909 loss=0.7509 rank=0.7509 aux=0.0000 gn=1.82 1h28m01s
+[encoder] step=16250 pairs=819717 rows=349956 loss=0.5033 rank=0.5033 aux=0.0000 gn=0.73 1h28m16s
+[encoder] step=16300 pairs=822268 rows=351040 loss=0.5383 rank=0.5383 aux=-0.0000 gn=0.51 1h28m31s
+[encoder] step=16350 pairs=824738 rows=352101 loss=0.6061 rank=0.6061 aux=-0.0000 gn=0.52 1h28m45s
+[encoder] step=16400 pairs=827279 rows=353182 loss=0.5768 rank=0.5768 aux=0.0000 gn=0.68 1h29m00s
+[encoder] step=16450 pairs=829796 rows=354254 loss=0.5304 rank=0.5304 aux=0.0000 gn=1.02 1h29m15s
+[encoder] step=16500 pairs=832245 rows=355313 loss=0.7397 rank=0.7397 aux=0.0000 gn=0.71 1h29m30s
+[encoder] step=16550 pairs=834776 rows=356391 loss=0.6177 rank=0.6177 aux=-0.0000 gn=0.56 1h29m45s
+[encoder] step=16600 pairs=837345 rows=357483 loss=0.4533 rank=0.4533 aux=-0.0000 gn=0.94 1h30m00s
+[encoder] step=16650 pairs=839916 rows=358577 loss=0.6442 rank=0.6442 aux=-0.0000 gn=0.55 1h30m15s
+[encoder] step=16700 pairs=842374 rows=359636 loss=0.6023 rank=0.6023 aux=-0.0000 gn=0.54 1h30m29s
+[encoder] step=16750 pairs=844982 rows=360735 loss=0.6037 rank=0.6037 aux=-0.0000 gn=0.50 1h30m45s
+[encoder] step=16800 pairs=847580 rows=361833 loss=0.5661 rank=0.5661 aux=0.0000 gn=0.88 1h31m00s
+[encoder] step=16850 pairs=850236 rows=362948 loss=0.5880 rank=0.5880 aux=0.0000 gn=0.43 1h31m15s
+[encoder] step=16900 pairs=852875 rows=364057 loss=0.6764 rank=0.6764 aux=0.0000 gn=1.10 1h31m30s
+[encoder] step=16950 pairs=855477 rows=365154 loss=0.6865 rank=0.6865 aux=-0.0000 gn=0.73 1h31m46s
+[encoder] step=17000 pairs=857877 rows=366200 loss=0.5021 rank=0.5021 aux=0.0000 gn=0.96 1h32m00s
+[encoder] step=17050 pairs=860438 rows=367285 loss=0.5806 rank=0.5806 aux=-0.0000 gn=0.59 1h32m15s
+[encoder] step=17100 pairs=862928 rows=368355 loss=0.7970 rank=0.7970 aux=0.0000 gn=1.62 1h32m30s
+[encoder] step=17150 pairs=865450 rows=369431 loss=0.7375 rank=0.7375 aux=-0.0000 gn=1.54 1h32m45s
+[encoder] step=17200 pairs=867946 rows=370503 loss=0.8225 rank=0.8225 aux=0.0000 gn=2.93 1h33m00s
+[encoder] step=17250 pairs=870523 rows=371598 loss=0.5123 rank=0.5123 aux=-0.0000 gn=0.62 1h33m15s
+[encoder] step=17300 pairs=873076 rows=372687 loss=0.5339 rank=0.5339 aux=-0.0000 gn=0.58 1h33m30s
+[encoder] step=17350 pairs=875650 rows=373780 loss=0.6477 rank=0.6477 aux=-0.0000 gn=0.44 1h33m45s
+[encoder] step=17400 pairs=878226 rows=374870 loss=0.6015 rank=0.6015 aux=-0.0000 gn=0.48 1h34m00s
+[encoder] step=17450 pairs=880781 rows=375956 loss=0.5190 rank=0.5190 aux=-0.0000 gn=0.61 1h34m15s
+[encoder] step=17500 pairs=883331 rows=377042 loss=0.5239 rank=0.5239 aux=-0.0000 gn=0.69 1h34m30s
+[encoder] step=17550 pairs=885843 rows=378113 loss=0.4569 rank=0.4569 aux=0.0000 gn=1.01 1h34m45s
+[encoder] step=17600 pairs=888497 rows=379224 loss=0.5052 rank=0.5052 aux=-0.0000 gn=0.58 1h35m00s
+[encoder] step=17650 pairs=890988 rows=380292 loss=0.6779 rank=0.6779 aux=0.0000 gn=1.30 1h35m15s
+[encoder] step=17700 pairs=893494 rows=381365 loss=0.4577 rank=0.4577 aux=-0.0000 gn=0.74 1h35m30s
+[encoder] step=17750 pairs=896122 rows=382472 loss=0.6499 rank=0.6499 aux=-0.0000 gn=1.09 1h35m45s
+[encoder] step=17800 pairs=898545 rows=383527 loss=0.8324 rank=0.8324 aux=0.0000 gn=1.46 1h36m00s
+[encoder] step=17850 pairs=901120 rows=384620 loss=0.5340 rank=0.5340 aux=-0.0000 gn=0.50 1h36m15s
+[encoder] step=17900 pairs=903626 rows=385691 loss=0.4986 rank=0.4986 aux=-0.0000 gn=0.73 1h36m30s
+[encoder] step=17950 pairs=906081 rows=386752 loss=0.8046 rank=0.8046 aux=0.0000 gn=1.40 1h36m45s
+[encoder] step=18000 pairs=908632 rows=387839 loss=0.6419 rank=0.6419 aux=0.0000 gn=0.64 1h37m00s
+[encoder] step=18050 pairs=911236 rows=388941 loss=0.6116 rank=0.6116 aux=0.0000 gn=0.48 1h37m15s
+[encoder] step=18100 pairs=913700 rows=390000 loss=0.5817 rank=0.5817 aux=0.0000 gn=0.62 1h37m30s
+[encoder] step=18150 pairs=916264 rows=391087 loss=0.5016 rank=0.5016 aux=0.0000 gn=0.75 1h37m46s
+[encoder] step=18200 pairs=918731 rows=392151 loss=0.6907 rank=0.6907 aux=0.0000 gn=1.05 1h38m00s
+[encoder] step=18250 pairs=921281 rows=393234 loss=0.5783 rank=0.5783 aux=-0.0000 gn=0.66 1h38m15s
+[encoder] step=18300 pairs=923774 rows=394304 loss=0.4499 rank=0.4499 aux=0.0000 gn=0.68 1h38m30s
+[encoder] step=18350 pairs=926348 rows=395395 loss=0.4526 rank=0.4526 aux=0.0000 gn=1.14 1h38m45s
+[encoder] step=18400 pairs=928963 rows=396496 loss=0.4501 rank=0.4501 aux=0.0000 gn=1.13 1h39m00s
+[encoder] step=18450 pairs=931541 rows=397586 loss=0.5371 rank=0.5371 aux=0.0000 gn=0.80 1h39m16s
+[encoder] step=18500 pairs=933968 rows=398639 loss=0.7025 rank=0.7025 aux=0.0000 gn=1.44 1h39m30s
+[encoder] step=18550 pairs=936508 rows=399722 loss=0.5969 rank=0.5969 aux=0.0000 gn=0.99 1h39m45s
+[encoder] step=18600 pairs=939042 rows=400804 loss=0.4282 rank=0.4282 aux=0.0000 gn=1.21 1h40m00s
+[encoder] step=18650 pairs=941583 rows=401886 loss=0.5770 rank=0.5770 aux=-0.0000 gn=0.47 1h40m15s
+[encoder] step=18700 pairs=944119 rows=402970 loss=0.6114 rank=0.6114 aux=0.0000 gn=0.88 1h40m30s
+[encoder] step=18750 pairs=946656 rows=404053 loss=0.7010 rank=0.7010 aux=0.0000 gn=1.00 1h40m45s
+[encoder] step=18800 pairs=949242 rows=405145 loss=0.6836 rank=0.6836 aux=0.0000 gn=1.13 1h41m00s
+[encoder] step=18850 pairs=951745 rows=406215 loss=0.7444 rank=0.7444 aux=0.0000 gn=1.19 1h41m15s
+[encoder] step=18900 pairs=954304 rows=407301 loss=0.6135 rank=0.6135 aux=-0.0000 gn=0.42 1h41m30s
+[encoder] step=18950 pairs=956793 rows=408369 loss=0.5274 rank=0.5274 aux=-0.0000 gn=0.70 1h41m45s
+[encoder] step=19000 pairs=959242 rows=409425 loss=0.5013 rank=0.5013 aux=0.0000 gn=0.91 1h41m59s
+[encoder] step=19050 pairs=961881 rows=410536 loss=0.6194 rank=0.6194 aux=0.0000 gn=0.75 1h42m14s
+[encoder] step=19100 pairs=964416 rows=411616 loss=0.5766 rank=0.5766 aux=0.0000 gn=0.64 1h42m29s
+[encoder] step=19150 pairs=966866 rows=412674 loss=0.4879 rank=0.4879 aux=-0.0000 gn=0.73 1h42m44s
+[encoder] step=19200 pairs=969449 rows=413767 loss=0.6535 rank=0.6535 aux=-0.0000 gn=0.48 1h42m59s
+[encoder] step=19250 pairs=971963 rows=414844 loss=0.8146 rank=0.8146 aux=0.0000 gn=2.47 1h43m13s
+[encoder] step=19300 pairs=974478 rows=415920 loss=0.5233 rank=0.5233 aux=0.0000 gn=0.89 1h43m28s
+[encoder] step=19350 pairs=976970 rows=416986 loss=0.5855 rank=0.5855 aux=-0.0000 gn=0.55 1h43m43s
+[encoder] step=19400 pairs=979530 rows=418076 loss=0.5406 rank=0.5406 aux=0.0000 gn=0.95 1h43m58s
+[encoder] step=19450 pairs=982034 rows=419148 loss=0.5048 rank=0.5048 aux=0.0000 gn=1.58 1h44m13s
+[encoder] step=19500 pairs=984658 rows=420251 loss=0.9285 rank=0.9285 aux=0.0000 gn=2.18 1h44m28s
+[encoder] step=19550 pairs=987137 rows=421315 loss=0.5666 rank=0.5666 aux=0.0000 gn=0.58 1h44m43s
+[encoder] step=19600 pairs=989756 rows=422418 loss=0.6390 rank=0.6390 aux=0.0000 gn=0.91 1h44m58s
+[encoder] step=19650 pairs=992317 rows=423506 loss=0.9031 rank=0.9031 aux=0.0000 gn=1.49 1h45m13s
+[encoder] step=19700 pairs=994805 rows=424571 loss=0.5425 rank=0.5425 aux=-0.0000 gn=0.55 1h45m28s
+[encoder] step=19750 pairs=997397 rows=425668 loss=0.6469 rank=0.6469 aux=-0.0000 gn=1.35 1h45m43s
+[encoder] step=19800 pairs=999975 rows=426760 loss=0.5368 rank=0.5368 aux=0.0000 gn=1.12 1h45m58s
+{
+ "task": "rank",
+ "aux": "none",
+ "freeze": "topk",
+ "init": "d2v",
+ "steps": 19801,
+ "pair_views": 1000035,
+ "row_views": 426784,
+ "best_val_nll": Infinity,
+ "best_step": -1,
+ "n_channels": 8,
+ "channel_groups": [
+  "base"
+ ],
+ "align_aux_head": false,
+ "teacher_dim": 64,
+ "snapshot_pair_views": 300000,
+ "snapshot": {
+  "path": "runs/d2v_e1_e3/h4c/shared/train/A/s1/views_300000.pt",
+  "step": 5938,
+  "pair_views": 300047,
+  "val_nll": null,
+  "sha256": "9dc7d0a2471e5891230fd160828db008d79d76c7cffa42dcbbcf07e881c40418"
+ },
+ "save_optimizer": false,
+ "n_train_charts": 13575,
+ "n_val_charts": 1534,
+ "n_test_charts": 1362,
+ "git_rev": "0158f9c",
+ "elapsed_sec": 6722.7,
+ "bad_batches": 0,
+ "bad_loss": 0,
+ "bad_grad": 0,
+ "checkpoint_export": "runs/d2v_e1_e3/h4c/shared/train/A/s1/last.pt",
+ "checkpoint_export_sha256": "f76f5995a3bbbc8c9fa34b63773ec6a25837cc3a4d72c1ad40f42e2ad798b95f",
+ "checkpoint_best": null,
+ "checkpoint_last": "runs/d2v_e1_e3/h4c/shared/train/A/s1/last.pt",
+ "eval_max_windows": 24,
+ "eval_batch_charts": 8,
+ "events_qa": null
+}
+[07:37:03] arm=A train DONE
+[07:37:03] score arm=A budget=300k ckpt=runs/d2v_e1_e3/h4c/shared/train/A/s1/views_300000.pt
+[encoder] cfg source=checkpoint channels=8 groups=base
+[score] checkpoint=runs/d2v_e1_e3/h4c/shared/train/A/s1/views_300000.pt kind=views_300000 step=5938 pair_views=300047 sha256=9dc7d0a2471e5891
+{
+ "checkpoint": "runs/d2v_e1_e3/h4c/shared/train/A/s1/views_300000.pt",
+ "checkpoint_kind": "views_300000",
+ "checkpoint_step": 5938,
+ "checkpoint_sha256": "9dc7d0a2471e5891230fd160828db008d79d76c7cffa42dcbbcf07e881c40418",
+ "checkpoint_best_val": Infinity,
+ "task": "rank",
+ "n_channels": 8,
+ "channel_groups": [
+  "base"
+ ],
+ "split_table": "data/processed/step1_h4c_s1.parquet",
+ "split_col": "split",
+ "max_windows": 24,
+ "n_test_charts": 1362,
+ "n_val_charts": 1534,
+ "n_windows_all": 16127,
+ "n_windows_used": 15729,
+ "coverage_mean": 0.9936311626410645,
+ "repeat_eval": 2,
+ "repeat_max_abs_diff": 0.0,
+ "nll_test_first": 0.5977283977635189,
+ "nll_test_last": 0.5977283977635189,
+ "repeat_nll_diff": 0.0,
+ "git_rev": "0158f9c",
+ "config_sha256": "61e6956311cd384a5a0669a3bf689b9adc365e09a1f02e2dffc004c53f36092f"
+}
+[07:45:29] score arm=A budget=1m ckpt=runs/d2v_e1_e3/h4c/shared/train/A/s1/last.pt
+[encoder] cfg source=checkpoint channels=8 groups=base
+[score] checkpoint=runs/d2v_e1_e3/h4c/shared/train/A/s1/last.pt kind=last step=19801 pair_views=1000035 sha256=f76f5995a3bbbc8c
+{
+ "checkpoint": "runs/d2v_e1_e3/h4c/shared/train/A/s1/last.pt",
+ "checkpoint_kind": "last",
+ "checkpoint_step": 19801,
+ "checkpoint_sha256": "f76f5995a3bbbc8c9fa34b63773ec6a25837cc3a4d72c1ad40f42e2ad798b95f",
+ "checkpoint_best_val": Infinity,
+ "task": "rank",
+ "n_channels": 8,
+ "channel_groups": [
+  "base"
+ ],
+ "split_table": "data/processed/step1_h4c_s1.parquet",
+ "split_col": "split",
+ "max_windows": 24,
+ "n_test_charts": 1362,
+ "n_val_charts": 1534,
+ "n_windows_all": 16127,
+ "n_windows_used": 15729,
+ "coverage_mean": 0.9936311626410645,
+ "repeat_eval": 2,
+ "repeat_max_abs_diff": 0.0,
+ "nll_test_first": 0.5857462752180919,
+ "nll_test_last": 0.5857462752180919,
+ "repeat_nll_diff": 0.0,
+ "git_rev": "0158f9c",
+ "config_sha256": "61e6956311cd384a5a0669a3bf689b9adc365e09a1f02e2dffc004c53f36092f"
+}
+[07:54:18] arm=A BEHAVIOR_DONE

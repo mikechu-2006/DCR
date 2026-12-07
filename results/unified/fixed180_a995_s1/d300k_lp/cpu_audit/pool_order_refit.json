@@ -1,0 +1,46 @@
+{
+  "train_pairs": 1000000,
+  "val_pairs": 96098,
+  "test_pairs": 838959,
+  "steps": 100,
+  "threads": 16,
+  "seed": 0,
+  "comparison": "Common per-window L2-normalized D300k vectors with judgement weights; ReLU applied after the same ChartHead.",
+  "models": {
+    "pool_first": {
+      "selected_step": 30,
+      "val_record_nll": 0.5545433795517906,
+      "test": {
+        "record_nll": 0.5434012932694469,
+        "pair_sign_accuracy": 0.7304910013480993
+      },
+      "test_ext5": {
+        "record_nll": 0.5284306635736119,
+        "pair_sign_accuracy": 0.7411840149518629
+      },
+      "beta": 0.9723002057950167,
+      "ext5_beta": 1.021088060949383
+    },
+    "head_first": {
+      "selected_step": 100,
+      "val_record_nll": 0.556755370796499,
+      "test": {
+        "record_nll": 0.5443499565042696,
+        "pair_sign_accuracy": 0.7302895612300482
+      },
+      "test_ext5": {
+        "record_nll": 0.527601131916715,
+        "pair_sign_accuracy": 0.7412543402001767
+      },
+      "beta": 0.9158832948605847,
+      "ext5_beta": 1.0243794008767038
+    }
+  },
+  "execution": {
+    "job_id": 14327070,
+    "partition": "i64m512u",
+    "node": "cpu1-107",
+    "elapsed": "00:01:52"
+  },
+  "cache_verification": ".tmp_shared/f180/d300k_bld/verified.json"
+}

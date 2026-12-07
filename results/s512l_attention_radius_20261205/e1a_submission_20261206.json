@@ -1,0 +1,42 @@
+{
+ "experiment": "E1a paired pretraining seeds 1/2 (fixed 5 epochs, B main readout)",
+ "hpc": "dsaa2012_065@hpc2login.hpc.hkust-gz.edu.cn",
+ "partition": "i64m1tga800ue",
+ "final_jobs": {
+  "14380793": {
+   "role": "l128",
+   "seed": 1
+  },
+  "14380794": {
+   "role": "l512",
+   "seed": 1
+  },
+  "14380795": {
+   "role": "l128",
+   "seed": 2
+  },
+  "14380796": {
+   "role": "l512",
+   "seed": 2
+  }
+ },
+ "earlier_failed_attempts": [
+  "14377124-14377127 (wrapper date quote bug; no-op exit 0 in 2s)",
+  "14377217-14377220 (torch 2.5.1 dynamo failure on compiled create_block_mask)",
+  "14377774-14377777 (torch 2.5.1 dynamo failure on compiled flex attention; 14377774 started and failed after 1m38s, rest cancelled)"
+ ],
+ "environment": "stream-copied seed-0 conda env from aiaa3111_l01_008 to ~/.conda/envs/DCR211: torch 2.11.0+cu128, CUDA 12.8, python 3.12, numpy 2.3.5, pandas 2.3.3, pyarrow 21.0.0. Verified import and no missing shared libs (ldd libtorch_cuda.so).",
+ "runner": "results/s512l_attention_radius_20261205/run_gpu_seed.sh",
+ "slurm_script": "scripts/slurm/radius_seed.slurm",
+ "init_hashes": {
+  "seed1": "c231a2f8c11dd1c3e60b8274d1618db73d66d196786cdf65611ca2f7d12080cb",
+  "seed2": "6764cff416d513c4cc7254b161f24e6ea6b428e0c679aca6b9ff53dacf8ef867"
+ },
+ "expected_per_job_seconds": {
+  "pretrain_5ep": 5725,
+  "extraction_2_epochs": 1200,
+  "startup": 180,
+  "total": 7105
+ },
+ "note": "Same LR schedule/recipe as seed 0 (10-epoch schedule truncated at 5). Jobs independent, no peer sync. Old account cannot submit (AssocGrpSubmitJobsLimit even with empty queue)."
+}

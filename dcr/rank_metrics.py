@@ -647,9 +647,9 @@ def pairwise_rank_loss(pred, entity, target, beta: float = 1.0,
     Pairs are formed within each entity by linking each row to the next row of
     the same entity (cyclic).  Every row contributes at most one pair, so the
     batch has O(B) pairs; use player-grouped batches for a better estimate.
-    The loss is invariant to a per-player additive constant and to monotone
-    transforms of pred, so keep an MSE term if the model also has to predict
-    the absolute loss level.
+    A per-player additive constant cancels when forming logit differences.
+    The scale of the differences affects the loss and probability estimates.
+    Use a pointwise objective if the model must also predict absolute loss.
     """
     import torch
 

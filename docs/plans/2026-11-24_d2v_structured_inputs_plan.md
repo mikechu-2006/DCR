@@ -117,6 +117,15 @@ Protocol S/D 分开提交（Gate 决定是否花 D 的 GPU）。
 * **组内拆分（2026-11-25 补跑）**：a20d − SV/kiai（a17d，17ch）显示 SV+kiai 承担几乎全部增益
   （相对 a20d +0.0233/+0.0238），tempo/beat/bar 单独近零；a17d 的 masked loss 反而更低
   → 自监督 loss 不能作为难度有用性的代理。单 seed，无 CI。
+* **单通道 hitsound 存在性（a21d，2026-11-26 补跑）**：a20d + 1 通道（(hs & 14) != 0）。
+  set-P4 NLL 0.58390/0.56814，比 a20d 差 +0.0083/+0.0049（单 seed，方向为负但噪声量级）；
+  C3 mapper 0.1553（a20d 0.1532，a0d 0.1340），C4 hs 存在性可解码 R² 0.9765。
+  无难度增益、却仍有小风格指纹 → "存在性单通道"不能规避风格泄漏。
+* **VSRG Dan benchmark（isotonic 5 折，2026-11-26 补跑）**：a0d 0.4947 → a17d 0.4472
+  → a20d 0.4396；a20d−a0d −0.0551 [−0.0759,−0.0367]（显著）。但 Dan 标签上
+  tempo/beat/bar 贡献几乎全部增益（−0.0475），SV/kiai 仅 −0.0076（n.s.），与 ACC rank
+  上 SV/kiai 主导相反；a20d 对 RM_L +0.018（n.s.）、对 D2V_L −0.013（n.s.）。
+
 
 * **SV vs kiai 拆分（2026-11-26 补跑）**：a19d = a20d − kiai（19ch）。三点分解
   a17d→a19d→a20d：加 SV 使 NLL 降 −0.0154/−0.0169，再加 kiai 降 −0.0079/−0.0069；
@@ -125,6 +134,12 @@ Protocol S/D 分开提交（Gate 决定是否花 D 的 GPU）。
 
 * **C3/C4**：属性通道确实被编码（SV/kiai/BPM 可解码性 0.07–0.16 → 0.67–0.88），
   但 mapper 指纹同步上升 2.7–5pt（meta 臂最高），与“风格元数据”先验一致。
+* **VSRG Dan Benchmark（isotonic 5 折，2026-11-26 补跑）**：a0d 0.4947 -> a17d 0.4472 ->
+  a19d 0.4435 -> a20d 0.4396 MAE；A17D-A0D 配对 -0.0475（CI 排除 0），SV
+  （A19D-A17D -0.0037）与 kiai（A20D-A19D -0.0040）均 n.s.（合计 -0.0076）。
+  即 benchmark 上增益主要来自 tempo/beat/bar，与 DCR rank-NLL 上 SV/kiai 主导的结论相反；
+  两个标签轴不可互比，单 seed、1,382 行，不能据此否定 SV/kiai。详见
+  [benchmark_attr_ablation.md](../../docs/benchmark_attr_ablation.md)。
 * **仍缺**：5 split seeds 的 CI、shuffle 负对照结果（HPC 账号触发 AssocGrpSubmitJobsLimit：队列空、连 trivial job 也无法提交，且 job 被外部 scancel，需要账号或管理员处理；重试链 scripts/hpc_attr_shuffle_retry.sh 待额度恢复）、mapper-disjoint 复核、组内拆分。
 
 

@@ -1,0 +1,21 @@
+# GPU 环境（HPC A800 / AutoDL 等云主机）
+#   pip install -r requirements-gpu.txt
+#
+# 实测口径（~/.conda/envs/DCR）：Python 3.11.9、torch 2.5.1+cu124、transformers 4.55.0；
+# 该环境的 numpy/pandas/pyarrow（2.4.6 / 3.1.1 / 26.0.1）比 CPU 口径略新，本文件仍按
+# requirements.txt 钉的 2.3.5 / 2.3.3 / 21.0.0 装，两套都跑过。
+# 2.5.1 的 cu124 wheel 在 HPC 的 r570（最高 CUDA 12.8）与 r590（CUDA 13）
+# 两代驱动上都能跑；AutoDL 的 PyTorch 2.5.1 镜像也是 cu124，装的时候会被判为已满足。
+#
+# 只有 r570+ 的机器才考虑更新的构建（r525..r56x 会报 "driver too old"）：
+#   --extra-index-url https://download.pytorch.org/whl/cu128
+#   torch==2.11.0+cu128
+--extra-index-url https://download.pytorch.org/whl/cu124
+
+-r requirements.txt
+-r requirements-cm3p.txt
+torch==2.5.1+cu124
+
+# slider 只能装仓库自带的 wheel：PyPI 的 "slider" 是另一个项目，
+# 上游只有 legacy setup.py（pip 的 build isolation 会失败）。见 vendor/README.md。
+vendor/slider-0.8.2-py3-none-any.whl

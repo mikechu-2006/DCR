@@ -1,0 +1,624 @@
+{
+  "protocol_version": "rank-v1.1",
+  "updated": "2026-11-28",
+  "doc": "docs/rank_protocol.md",
+  "results_doc": "docs/results_unified.md",
+  "engine": {
+    "path": "scripts/rank_metric_suite.py",
+    "defaults": {
+      "calib_pairs_cap": 5000000,
+      "min_l": 10,
+      "seed": 0,
+      "beta1_diagnostic": true,
+      "common_charts": false
+    },
+    "beta": {
+      "link": "linear",
+      "formula": "q_ij = sigmoid(beta * (d_j - d_i))",
+      "bounds": [
+        0,
+        1000
+      ],
+      "fit": "1-D convex derivative bisection on calibration split, per convention, frozen for test",
+      "coordinate": "raw score units",
+      "test_refit": false
+    },
+    "nll_conventions": {
+      "pair": "sum_p L_p / sum_p C(l_p,2)",
+      "record": "sum_p l_p * mean_p / sum_p l_p",
+      "macro": "(1/P) * sum_p mean_p",
+      "ties": "0.5/0.5"
+    },
+    "spearman": {
+      "per_player": "Spearman(d, loss) per player with >= min_l scored charts",
+      "primary": "l-weighted",
+      "secondary": [
+        "macro",
+        "fisher_z_l3"
+      ]
+    },
+    "not_reported": [
+      "captured",
+      "ceiling"
+    ],
+    "outputs": [
+      "metrics.json",
+      "metrics.csv"
+    ]
+  },
+  "datasets": {
+    "rank_signals_1k.parquet": "21,949 rows; sunny_star, daniel_star, msd_overall, od, n_notes; full-chart coverage 20,832",
+    "beatmap_meta_full.csv": "20,945 charts; star, hit_length, count_total",
+    "chart_content_cm3p_local.parquet": "512d CM3P embedding; checksum_ok filter -> 20,827 charts",
+    "chart_content_d2v_a20d_prod.parquet": "512d data2vec a20d product embedding; 20,832 charts; TRANSDUCTIVE (saw all charts)"
+  },
+  "external_sets": {
+    "ext2": [
+      "msd_overall",
+      "sunny_star"
+    ],
+    "ext3": [
+      "msd_overall",
+      "sunny_star",
+      "log_n"
+    ],
+    "ext4": [
+      "msd_overall",
+      "sunny_star",
+      "log_n",
+      "od"
+    ],
+    "ext5": [
+      "msd_overall",
+      "sunny_star",
+      "log_n",
+      "log_length",
+      "od"
+    ],
+    "ext_len": [
+      "msd_overall",
+      "sunny_star",
+      "log_length"
+    ],
+    "ext_len_od": [
+      "msd_overall",
+      "sunny_star",
+      "log_length",
+      "od"
+    ],
+    "len_od_only": [
+      "log_n",
+      "log_length",
+      "od"
+    ],
+    "definitions": {
+      "log_n": "log(1 + n_notes)",
+      "log_length": "log(hit_length seconds)",
+      "od": "od (0-10)"
+    }
+  },
+  "methods": {
+    "fixed_signals": [
+      "sunny",
+      "daniel",
+      "msd",
+      "star"
+    ],
+    "rules": {
+      "features": [
+        "msd_overall",
+        "sunny_star"
+      ],
+      "fit": "train BT NLL + L2 1e-3"
+    },
+    "rules4": {
+      "features": [
+        "msd_overall",
+        "sunny_star",
+        "log_n",
+        "od"
+      ],
+      "fit": "train BT NLL + L2 1e-3"
+    },
+    "cm3p_linear": {
+      "content": "chart_content_cm3p_local.parquet",
+      "dim": 512,
+      "extra": [],
+      "lam": 0.001
+    },
+    "cm3p_ext": {
+      "content": "chart_content_cm3p_local.parquet",
+      "dim": 512,
+      "extra": [
+        "msd_overall",
+        "sunny_star"
+      ],
+      "lam": 0.001
+    },
+    "cm3p_ext4": {
+      "content": "chart_content_cm3p_local.parquet",
+      "dim": 512,
+      "extra": [
+        "msd_overall",
+        "sunny_star",
+        "log_n",
+        "od"
+      ],
+      "lam": 0.001
+    },
+    "d2v_linear": {
+      "content": "chart_content_d2v_a20d_prod.parquet",
+      "dim": 512,
+      "extra": [],
+      "lam": 0.001,
+      "transductive": true
+    },
+    "d2v_ext": {
+      "content": "chart_content_d2v_a20d_prod.parquet",
+      "dim": 512,
+      "extra": [
+        "msd_overall",
+        "sunny_star"
+      ],
+      "lam": 0.001,
+      "transductive": true
+    },
+    "d2v_ext4": {
+      "content": "chart_content_d2v_a20d_prod.parquet",
+      "dim": 512,
+      "extra": [
+        "msd_overall",
+        "sunny_star",
+        "log_n",
+        "od"
+      ],
+      "lam": 0.001,
+      "transductive": true
+    },
+    "h4c_arms": {
+      "pretrain": "a20d: 20ch (8 base + 4 release + 5 tempo + 2 SV + 1 kiai), 100 Hz, 16 s windows, 20 epochs, seed 0, 12,767 H4c-clean charts; A uses 8ch base config",
+      "behavior": {
+        "task": "rank",
+        "pair_views": 1000000,
+        "window_sec": 16,
+        "frame_hz": 100,
+        "windows_per_chart": 4,
+        "max_windows_eval": 24,
+        "players_per_batch": 4,
+        "charts_per_player": 6,
+        "lr_encoder": 5e-05,
+        "lr_head": 0.0005,
+        "freeze": "topk",
+        "unfreeze_blocks": 4,
+        "bf16": true,
+        "seed": 0,
+        "patience": 0,
+        "export_checkpoint": "last",
+        "snapshot_pair_views": 300000
+      },
+      "A": {
+        "init": "8ch pretrain",
+        "objective": "rank"
+      },
+      "C": {
+        "init": "a20d pretrain",
+        "objective": "rank"
+      },
+      "D": {
+        "init": "a20d pretrain",
+        "objective": "rank + teacher mean",
+        "teacher": {
+          "aux": "mean",
+          "teacher_dim": 1,
+          "teacher_weight": 1,
+          "signature": "mf_dot dim8, 64 reference players, train-block only, teacher_mean_z"
+        }
+      },
+      "D_record": {
+        "same_as": "D",
+        "extra": "rank_weighting=record (player loss weight ∝ n_p / mean_n_p)"
+      },
+      "Linear": {
+        "init": "a20d frozen full-window content",
+        "head": "train-only linear probe, lam 1e-3, no extra signals"
+      },
+      "D_actual": {
+        "pair_views": 1000035,
+        "steps": 19801
+      },
+      "T_conv": {
+        "init": "random (no pretraining)",
+        "objective": "rank",
+        "stem": "a20d 3-conv front-end (20ch, stride 2)",
+        "freeze": "none (full FT)",
+        "pair_views": 1000000,
+        "seed": 0,
+        "trunk_init_seed": 0,
+        "score_dirs": {
+          "1m": "results/d2v_e1_e3/h4c/a20d/1m/T_conv/s1",
+          "300k": "results/d2v_e1_e3/h4c/a20d/300k/T_conv/s1"
+        }
+      },
+      "T_patch": {
+        "init": "random (no pretraining)",
+        "objective": "rank",
+        "stem": "non-overlapping 2-frame patch -> Linear(40->512) -> LayerNorm",
+        "freeze": "none (full FT)",
+        "pair_views": 1000000,
+        "seed": 0,
+        "trunk_init_seed": 0,
+        "score_dirs": {
+          "1m": "results/d2v_e1_e3/h4c/a20d/1m/T_patch/s1",
+          "300k": "results/d2v_e1_e3/h4c/a20d/300k/T_patch/s1"
+        }
+      },
+      "T_std_note": "T_conv/T_patch share trunk/head init via trunk_init_seed=0; same H4c s1, 1M recipe, K=4/24 windows, lr 5e-5/5e-4, bf16, seed 0; 300k snapshots of the same runs; single model seed."
+    },
+    "posthoc_dcr_external": {
+      "form": "d = w_D*z(D) + sum_k w_k*z(x_k)",
+      "fit_split": "val",
+      "fit_comparisons": 408315,
+      "lam": 0.001,
+      "caveat": "weights and metric beta both fitted on val; calibration result, encoder unchanged",
+      "best": {
+        "D_ext5": 0.56195,
+        "D_ext_len_od": 0.56301,
+        "len_od_only": 0.56577,
+        "D": 0.56852
+      }
+    },
+    "external_stepmania": {
+      "model": "external/meatball/regressor.onnx",
+      "source": "bjfranks/Meatball ONNX regressor, based on Franks et al. 2023, Ordinal Regression for Difficulty Estimation of StepMania Levels",
+      "adapter": "osu!mania 4K .osu -> 19-dim StepMania-style per-beat time series (Meatball data_point), 8x60-beat windows, ONNX scalar; beat 0 at first uninherited timing point, 1/48 snap, holds -> HOLD_HEAD + TAIL",
+      "score_dir": "results/external_p4/franks_meatball/s1",
+      "coverage": {
+        "val": 1534,
+        "test": 1362
+      },
+      "p4_pair": {
+        "nll": 0.6938374155057718,
+        "beta": 0.011162549986626772,
+        "spearman_lw": -0.09454122569192204,
+        "nll_beta1": 1.2192166321850688
+      },
+      "note": "domain-shifted external model; P4 NLL ~ log2; excluded from the clean content-only ranking; a fair osu!mania comparison would require retraining a Franks-style encoder on H4c (new model)"
+    }
+  },
+  "experiments": [
+    {
+      "id": "full-p4-h4c-s1",
+      "description": "Full dataset, double cold start on fixed mapset-clean chart holdout (H4c protocol)",
+      "split_table": "data/processed/step1_h4c_s1.parquet",
+      "split_script": [
+        "scripts/step1_holdout_split.py",
+        "scripts/make_h4c_splits.py"
+      ],
+      "rows": {
+        "train": 546289,
+        "val": 55281,
+        "test": 136670
+      },
+      "charts": {
+        "train": 13651,
+        "val": 1543,
+        "test": 1362
+      },
+      "players": {
+        "train": 11819,
+        "val": 8244,
+        "test": 6066
+      },
+      "test": {
+        "charts": 1362,
+        "records": 135601,
+        "players": 5265,
+        "comparisons": 3517875,
+        "ties": 28
+      },
+      "calibration": {
+        "split": "val",
+        "comparisons": 408557,
+        "players": 8435
+      },
+      "score_table": "results/unified/full_p4_s1/scores_ext.parquet",
+      "base_scores": "results/unified/full_p4_s1/scores.parquet",
+      "tables": {
+        "headline": "results/unified/full_p4_s1/metrics.json",
+        "external": "results/unified/full_p4_s1/metrics_ext.json",
+        "docs": "results/unified/full_p4_s1/table.md"
+      },
+      "builders": [
+        "scripts/make_full_p4_scores.py",
+        "scripts/add_external_arms.py",
+        "scripts/add_std_patch_scores.py",
+        "scripts/export_franks_meatball_scores.py",
+        "scripts/add_franks_scores.py"
+      ],
+      "notes": [
+        "d2v_* rows are transductive (†)",
+        "content heads fitted on 2M/36.9M train comparisons, seed 0",
+        "D_ext* weights and beta both fitted on val",
+        "T_conv/T_patch: random-init full-FT 20ch arms (1M, 300k snapshots, single seed); only the stem differs (trunk_init_seed=0).",
+        "Franks (StepMania ONNX + osu!mania adapter) is a domain-shifted external reference: P4 pair NLL 0.69384 ~ log2, lw -0.0945; not a clean osu!mania baseline."
+      ],
+      "checkpoint": {
+        "path": "runs/d2v_e1_e3/h4c/a20d/train/D/s1/last.pt",
+        "base_sha256": "78218131df0a2d603945b0c52a4d8d521d7222658ec2931e7b44d25155c0e65b",
+        "sha256": "a21245dacacf9c6b546e808f8a38a730c16bb8c274d256e845b01f14edd5711c",
+        "external_calibration": {
+          "variant": "ext5",
+          "features": [
+            "D",
+            "msd",
+            "sunny",
+            "log_n",
+            "od",
+            "log_len"
+          ],
+          "weights": [
+            0.803183274090172,
+            0.2566529813786401,
+            0.3211569488023724,
+            -0.5840092246140554,
+            0.07662965075922824,
+            0.27714610686298935
+          ],
+          "mu": [
+            -0.35766687103203526,
+            14.761464792326812,
+            3.7301402995180744,
+            6.971461500773374,
+            7.5496870942967504,
+            4.87005806342253
+          ],
+          "sd": [
+            0.9074210392695342,
+            6.199593761535641,
+            1.4080067768330793,
+            0.8238771189293608,
+            0.7317359187550284,
+            0.5061871215579772
+          ],
+          "fit_split": "val",
+          "fit_comparisons": 408315,
+          "metrics": {
+            "pair": {
+              "nll": 0.561952285686599,
+              "beta": 1.0170113894500576
+            },
+            "record": {
+              "nll": 0.5656178033987785,
+              "beta": 0.9607252352969078
+            },
+            "macro": {
+              "nll": 0.5766370806089649,
+              "beta": 0.9519982221953972
+            }
+          },
+          "spearman_lw": 0.5886466666393869,
+          "variants_embedded": [
+            "ext2",
+            "ext3",
+            "ext4",
+            "ext5",
+            "ext_len",
+            "ext_len_od",
+            "len_od_only"
+          ]
+        },
+        "sidecar": "runs/d2v_e1_e3/h4c/a20d/train/D/s1/last.pt.external.json",
+        "calibration_source": "results/unified/full_p4_s1/last_pt_external_calibration.json",
+        "attach_script": "scripts/attach_external_calibration.py",
+        "note": "base model/head tensors unchanged (bit-identical before/after); external_calibration is a post-hoc stack, beta is reporting-only"
+      }
+    },
+    {
+      "id": "full-p2-s1",
+      "description": "Full dataset, new-chart protocol: pair-random 70/30 + 5-fold chart-disjoint content heads",
+      "split_table": "data/processed/step1_full_pairbest_p2_s1.parquet",
+      "split_script": "scripts/step1_pairbest_resplit.py",
+      "rows": {
+        "train": 1328533,
+        "test": 569543
+      },
+      "score_universe_charts": 20827,
+      "test": {
+        "rows": 569363,
+        "charts": 18545,
+        "scored_charts": 18492,
+        "records": 566630,
+        "players": 16823,
+        "comparisons": 22950653,
+        "ties": 151
+      },
+      "calibration": {
+        "split": "train",
+        "comparisons": 3151229,
+        "players": 21751,
+        "cap": 5000000
+      },
+      "score_table": "results/unified/full_p2_s1/scores_ext.parquet",
+      "base_scores": "results/unified/full_p2_s1/scores.parquet",
+      "tables": {
+        "headline": "results/unified/full_p2_s1/metrics_common.json",
+        "docs": "results/unified/full_p2_s1/table.md"
+      },
+      "builders": [
+        "scripts/make_full_p2_scores.py",
+        "scripts/add_external_arms.py",
+        "scripts/add_rules_column.py"
+      ],
+      "notes": [
+        "no end-to-end DCR/E1 arm in P2 (needs GPU retraining on P2 split)",
+        "content heads: 5 chart folds, train rows only, 2M comparisons/fold, lam 1e-3",
+        "d2v_* transductive (†)"
+      ]
+    },
+    {
+      "id": "1k-p2",
+      "description": "1k pairbest, P2 (new chart), split seeds 1-5",
+      "split_tables": {
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "pattern": "data/processed/step1_1k_pairbest_p2_s{seed}.parquet"
+      },
+      "test": {
+        "rows": 32971,
+        "charts": 4625,
+        "records": 32889,
+        "players": 908,
+        "comparisons": 1124179
+      },
+      "calibration": {
+        "split": "train",
+        "players": 1019
+      },
+      "signals": "results/p4_multiseed/p2/s{seed}/signals.parquet + msd_overall from rank_signals_1k",
+      "aggregation": "5-seed mean±std (ddof=1)",
+      "tables": "results/unified/legacy/summary.md"
+    },
+    {
+      "id": "1k-p4",
+      "description": "1k pairbest, P4 (new player + new chart), split seeds 1-5",
+      "split_tables": {
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "pattern": "data/processed/step1_1k_pairbest_p4_s{seed}.parquet"
+      },
+      "test": {
+        "rows": 17569,
+        "charts": 2116,
+        "records": 17915,
+        "players": 378,
+        "comparisons": 791078
+      },
+      "calibration": {
+        "split": "train",
+        "players": 617
+      },
+      "signals": "results/p4_multiseed/p4/s{seed}/signals.parquet + msd_overall from rank_signals_1k",
+      "aggregation": "5-seed mean±std (ddof=1)",
+      "tables": "results/unified/legacy/summary.md"
+    },
+    {
+      "id": "randommerge-p2",
+      "description": "randommerge 20,388 charts, P2, split seeds 1-5",
+      "split_tables": {
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "pattern": "data/processed/step1_randommerge_p2_s{seed}.parquet"
+      },
+      "test": {
+        "rows": 136350,
+        "charts": 17093,
+        "records": 134018,
+        "players": 8073,
+        "comparisons": 3615390
+      },
+      "calibration": {
+        "split": "train",
+        "players": 12088
+      },
+      "signals": "results/randommerge_p2p4_hpc/p2/s{seed}/signals_all.parquet + msd from rank_signals_randommerge_od",
+      "aggregation": "5-seed mean±std (ddof=1)",
+      "tables": "results/unified/legacy/summary.md"
+    },
+    {
+      "id": "randommerge-p4",
+      "description": "randommerge 20,388 charts, P4, split seeds 1-5",
+      "split_tables": {
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "pattern": "data/processed/step1_randommerge_p4_s{seed}.parquet"
+      },
+      "test": {
+        "rows": 70838,
+        "charts": 7274,
+        "records": 72928,
+        "players": 3561,
+        "comparisons": 2205007
+      },
+      "calibration": {
+        "split": "train",
+        "players": 7103
+      },
+      "signals": "results/randommerge_p2p4_hpc/p4/s{seed}/signals_all.parquet + msd from rank_signals_randommerge_od",
+      "aggregation": "5-seed mean±std (ddof=1)",
+      "tables": "results/unified/legacy/summary.md"
+    },
+    {
+      "id": "poster-full-account-holdout",
+      "status": "reference-only",
+      "description": "Poster Full: 80/20 by base account, uniform pair sampling; P3-like (new players, shared charts), not P2/P4",
+      "artifacts": [
+        "docs/poster_assets/full_results.json",
+        "docs/poster_assets/evaluate_full.py"
+      ],
+      "note": "not re-run under rank-v1 three conventions; do not mix with P2/P4 tables"
+    },
+    {
+      "id": "vsrg-dan-benchmark",
+      "status": "out-of-scope-different-metric",
+      "description": "External VSRG Dan benchmark, Dan MAE not rank-NLL",
+      "artifacts": [
+        "docs/benchmark_vsrg.md",
+        "results/benchmark/"
+      ],
+      "note": "Dan MAE calibrated with benchmark 'expected'; not comparable to NLL"
+    }
+  ],
+  "reproduce": {
+    "full_p4": [
+      "python scripts/make_full_p4_scores.py --fit-pairs 2000000 --fit-seed 0 --out results/unified/full_p4_s1/scores.parquet --meta-out results/unified/full_p4_s1/scores_meta.json",
+      "python scripts/add_std_patch_scores.py",
+      "python scripts/export_franks_meatball_scores.py --splits val,test  # requires onnxruntime",
+      "python scripts/add_franks_scores.py",
+      "cp results/unified/full_p4_s1/scores.parquet results/unified/full_p4_s1/scores_ext.parquet",
+      "python scripts/add_external_arms.py --mode p4 --base-scores results/unified/full_p4_s1/scores_ext.parquet --split-table data/processed/step1_h4c_s1.parquet --calib-split val --fit-pairs 2000000",
+      "python scripts/rank_metric_suite.py --split-table data/processed/step1_h4c_s1.parquet --calib-split val --test-split test --scores results/unified/full_p4_s1/scores.parquet --out results/unified/full_p4_s1/metrics.json --out-csv results/unified/full_p4_s1/metrics.csv --calib-pairs 5000000",
+      "python scripts/rank_metric_suite.py --split-table data/processed/step1_h4c_s1.parquet --calib-split val --test-split test --scores results/unified/full_p4_s1/scores_ext.parquet --out results/unified/full_p4_s1/metrics_ext.json --out-csv results/unified/full_p4_s1/metrics_ext.csv --calib-pairs 5000000"
+    ],
+    "full_p2": [
+      "python scripts/step1_pairbest_resplit.py --in data/processed/step1_full_pairbest.parquet --out-prefix data/processed/step1_full_pairbest_p2 --seeds 1 --force",
+      "python scripts/make_full_p2_scores.py --out results/unified/full_p2_s1/scores.parquet --fit-pairs 2000000",
+      "python scripts/add_rules_column.py --scores results/unified/full_p2_s1/scores.parquet --split-table data/processed/step1_full_pairbest_p2_s1.parquet --fit-pairs 2000000",
+      "python scripts/rank_metric_suite.py --split-table data/processed/step1_full_pairbest_p2_s1.parquet --calib-split train --test-split test --scores results/unified/full_p2_s1/scores.parquet --out results/unified/full_p2_s1/metrics_common.json --out-csv results/unified/full_p2_s1/metrics_common.csv --calib-pairs 5000000 --common"
+    ],
+    "legacy": [
+      "python results/unified/legacy/run_legacy_sweep.py --groups core",
+      "python results/unified/legacy/summarize_legacy.py"
+    ]
+  },
+  "validation": {
+    "full_p4_insample_pair_nll_vs_official": {
+      "A": 3.1e-06,
+      "C": 1.1e-05,
+      "D": 5.9e-06,
+      "Linear": 8.3e-08
+    },
+    "legacy_engine_vs_rank_eval_all_pairs_max_abs_delta": 6.7e-16,
+    "strict_pair_vs_all_pairs_gap": "3e-4 .. 6e-3 (legacy summary.csv uses strict-pair)"
+  },
+  "checkpoint_note": "D 1M H4c checkpoint carries the ext5 post-hoc calibration; see experiments[full-p4-h4c-s1].checkpoint"
+}

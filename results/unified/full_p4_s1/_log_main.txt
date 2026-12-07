@@ -1,0 +1,21 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[suite] calibration=val rows=55,281 test=test rows=136,670
+[suite] calibration comparisons used: 408,557 (players 8,435)
+[suite] wrote results/unified/full_p4_s1/metrics.json
+  sunny                    pair=0.60449 record=0.60835 macro=0.61114 lw_rho=0.5431
+  daniel                   pair=0.61898 record=0.62364 macro=0.62853 lw_rho=0.4999
+  msd                      pair=0.62564 record=0.62962 macro=0.63371 lw_rho=0.4685
+  star                     pair=0.63860 record=0.64044 macro=0.64142 lw_rho=0.3980
+  cm3p_linear              pair=0.62334 record=0.62847 macro=0.63698 lw_rho=0.4232
+  cm3p_ext                 pair=0.57142 record=0.57599 macro=0.58605 lw_rho=0.5736
+  d2v_linear               pair=0.57341 record=0.57835 macro=0.59213 lw_rho=0.5571
+  d2v_ext                  pair=0.54828 record=0.55307 macro=0.56803 lw_rho=0.6104
+  rules                    pair=0.60469 record=0.60862 macro=0.61142 lw_rho=0.5428
+  A                        pair=0.58995 record=0.59177 macro=0.60203 lw_rho=0.5380
+  C                        pair=0.57233 record=0.57483 macro=0.58239 lw_rho=0.5779
+  D                        pair=0.56852 record=0.57213 macro=0.58427 lw_rho=0.5718
+  Linear                   pair=0.58008 record=0.58586 macro=0.60291 lw_rho=0.5407
+  A_300k                   pair=0.59828 record=0.60221 macro=0.60903 lw_rho=0.5253
+  C_300k                   pair=0.57772 record=0.58099 macro=0.58590 lw_rho=0.5631
+  D_300k                   pair=0.57720 record=0.58084 macro=0.58825 lw_rho=0.5539
+  D_record                 pair=0.57101 record=0.57556 macro=0.59281 lw_rho=0.5723

@@ -3,7 +3,7 @@ const FEATURE_COUNT = 514;
 const RATE_MODS = new Set(["NM", "DT", "NC", "HT", "DC", "HD", "FI", "FL", "NF", "CL"]);
 const tiers = ["low", "low/mid", "mid", "mid/high", "high"];
 const cache = new Map();
-const shards = new Map();
+const SCORE_ROW_BYTES = 24;
 let database;
 
 export const isReformMethod = method => ["Sunny", "DCR", "CM3P_ext"].includes(method);
@@ -35,7 +35,7 @@ const json = bytes => JSON.parse(new TextDecoder().decode(bytes));
 function loadManifest() {
     return loadOnce(cache, "manifest", async () => {
         const data = json(await loadFile("manifest.json"));
-        if (data.schema !== 1) throw new Error("Unsupported Reform asset format");
+        if (data.schema !== 2) throw new Error("Unsupported Reform asset format");
         return data;
     });
 }
@@ -73,12 +73,16 @@ export function displayDifficulty(value) {
     const hundredths = decimals.padEnd(2, "0").slice(0, 2);
     const tier = tiers[Math.floor(Number(hundredths[0]) / 2)];
     const intro = value < 4;
-    const dan = Number(whole) - (intro ? 0 : 4);
+    const offset = 3.5;
+    const displayedNumber = intro ? value : value - 3.0;
+    // Tiers occupy the whole anchor-centered interval. For example, 14.0
+    // through just below 15.0 are all Reform 11, centered at 14.5.
+    const labelDan = intro ? Number(whole) : Number(whole) + 0.5 - offset;
     return {
-        number: dan + Number(hundredths) / 100,
+        number: Math.floor(displayedNumber * 100 + 1e-9) / 100,
         intro,
         paletteValue: value / (intro ? 1.5 : 2),
-        tierLabel: `${intro ? "Intro" : "Reform"} ${dan} ${tier}`,
+        tierLabel: `${intro ? "Intro" : "Reform"} ${labelDan} ${tier}`,
     };
 }
 
@@ -143,31 +147,37 @@ function openDatabase() {
 async function localFeatures(key, features) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
-        const transaction = db.transaction("features", features ? "readwrite" : "readonly");
+        const transaction = db.transaction("features", features !== undefined ? "readwrite" : "readonly");
         const store = transaction.objectStore("features");
-        const request = features ? store.put(features, key) : store.get(key);
+        const request = features !== undefined ? store.put(features, key) : store.get(key);
         transaction.oncomplete = () => resolve(request.result);
         transaction.onabort = () => reject(transaction.error || new Error("Could not save chart features"));
     });
 }
 
-async function bundledFeatures(manifest, entry, chart) {
+async function bundledScore(entry, chart) {
     if (!chart.id || chart.rate !== 1) return null;
-    const index = await loadOnce(cache, entry.index.path, async () => {
-        const records = json(await loadFile(entry.index.path, entry.index.sha256));
-        return new Map(records.map(([id, md5], i) => [`${id}:${md5}`, i]));
-    });
-    const row = index.get(`${chart.id}:${chart.md5}`);
-    if (row === undefined) return null;
-    const shard = entry.shards[Math.floor(row / manifest.shard_rows)];
-    const data = await loadOnce(shards, shard.path, async () => {
-        const bytes = await loadFile(shard.path, shard.sha256);
-        if (bytes.byteLength !== shard.bytes) throw new Error("Incorrect Reform shard size");
+    const data = await loadOnce(cache, entry.scores.path, async () => {
+        const bytes = await loadFile(entry.scores.path, entry.scores.sha256);
+        if (bytes.byteLength !== entry.count * SCORE_ROW_BYTES) throw new Error("Incorrect Reform score table size");
         return new DataView(bytes);
     });
-    if (shards.size > 8) shards.delete(shards.keys().next().value);
-    const offset = (row % manifest.shard_rows) * FEATURE_COUNT * 4;
-    return Array.from({ length: FEATURE_COUNT }, (_, i) => data.getFloat32(offset + i * 4, true));
+    let lo = 0;
+    let hi = entry.count;
+    while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (data.getUint32(mid * SCORE_ROW_BYTES, true) < chart.id) lo = mid + 1;
+        else hi = mid;
+    }
+    const hash = chart.md5.match(/../g).map(byte => parseInt(byte, 16));
+    for (let row = lo; row < entry.count; row++) {
+        const offset = row * SCORE_ROW_BYTES;
+        if (data.getUint32(offset, true) !== chart.id) break;
+        if (hash.every((byte, i) => data.getUint8(offset + 4 + i) === byte)) {
+            return data.getFloat32(offset + 20, true);
+        }
+    }
+    return null;
 }
 
 export async function estimate(method, chart, sunnyStar) {
@@ -177,36 +187,55 @@ export async function estimate(method, chart, sunnyStar) {
     if (method === "Sunny") {
         return { method, state: "ready", value: calibrate(sunnyStar, entry.knots) };
     }
-    const encoder = entry.encoder;
-    const key = `${method}:${encoder.contract}:${encoder.checkpoint_sha256}:${chart.md5}:${chart.rate}`;
-    const features = await localFeatures(key).catch(() => null)
-        ?? await bundledFeatures(manifest, entry, chart);
-    return features
-        ? { method, state: "ready", value: calibrate(rawScore(entry.head, features), entry.knots) }
-        : { method, state: "missing", key, encoder };
+    const bundled = await bundledScore(entry, chart);
+    if (bundled !== null) return {method, state: "ready", value: calibrate(bundled, entry.knots)};
+    if (!entry.browser_encoder) return {method, state: "unavailable"};
+    const key = [method, entry.id, entry.browser_encoder.window.sha256, entry.browser_encoder.rank.sha256,
+        entry.browser_encoder.contract, manifest.browser_inference_sha256, chart.md5, chart.rate].join(":");
+    const local = await readLocalScore({key});
+    return local !== null ? {method, state: "ready", value: calibrate(local, entry.knots)}
+        : {method, state: "missing", key, models: entry.browser_encoder, parameters: entry.parameters};
 }
 
-export async function requestFeatures(result, chart, bytes) {
-    const params = new URLSearchParams({
-        method: result.method, md5: chart.md5, rate: chart.rate,
-        contract: result.encoder.contract, checkpoint: result.encoder.checkpoint_sha256,
-    });
-    let response;
+export async function readLocalScore(result) {
+    if (!result.key) return null;
+    const score = await localFeatures(result.key).catch(() => null);
+    return Number.isFinite(score) ? score : null;
+}
+
+async function runBrowserModel(result, chart, bytes) {
+    const worker = new Worker(new URL("./d-worker.js", import.meta.url), {type: "module"});
+    let timeout;
     try {
-        response = await fetch(`http://127.0.0.1:24063/features?${params}`, {
-            method: "POST", body: bytes,
-            headers: { "Content-Type": "application/octet-stream" },
-            signal: AbortSignal.timeout(600_000),
+        const score = await new Promise((resolve, reject) => {
+            timeout = setTimeout(() => reject(new Error("Calculation timed out. Try again.")), 600_000);
+            worker.onmessage = ({data}) => {
+                if (Number.isFinite(data.score)) resolve(data.score);
+                else reject(new Error(data.error || "Difficulty calculation failed."));
+            };
+            worker.onerror = () => reject(new Error("The browser could not run the DCR model."));
+            worker.postMessage({bytes, rate: chart.rate, models: result.models, parameters: result.parameters});
         });
-    } catch {
-        throw new Error("Local DCR CPU service unavailable or timed out");
+        await localFeatures(result.key, score);
+    } finally {
+        clearTimeout(timeout);
+        worker.terminate();
     }
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || "Calculation failed");
-    if (payload.md5 !== chart.md5 || payload.rate !== chart.rate || payload.method !== result.method
-        || payload.checkpoint !== result.encoder.checkpoint_sha256 || payload.contract !== result.encoder.contract
-        || payload.features?.length !== FEATURE_COUNT || !payload.features.every(Number.isFinite)) {
-        throw new Error("Calculation returned features for a different chart or encoder");
+}
+
+let running = false;
+
+export async function calculateLocalDifficulty(result, chart, bytes) {
+    if (running) throw new Error("Another chart is being calculated. Try again shortly.");
+    running = true;
+    try {
+        const calculate = async lock => {
+            if (!lock) throw new Error("Another tab is calculating a chart. Try again shortly.");
+            if (await readLocalScore(result) === null) await runBrowserModel(result, chart, bytes);
+        };
+        if (navigator.locks) await navigator.locks.request("dcr-reform-inference", {ifAvailable: true}, calculate);
+        else await calculate(true);
+    } finally {
+        running = false;
     }
-    await localFeatures(result.key, new Float32Array(payload.features));
 }
