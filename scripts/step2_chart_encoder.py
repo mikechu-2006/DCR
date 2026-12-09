@@ -115,7 +115,7 @@ class ChartCache:
 
     def __init__(self, store: ChartStore, frame_hz: int, window_frames: int,
                  sigma_ms: float, min_valid: int,
-                 spec: ChannelSpec | None = None):
+                 spec: ChannelSpec | None = None, max_entries: int = 0):
         self.store = store
         self.frame_hz = int(frame_hz)
         self.window_frames = int(window_frames)
@@ -123,8 +123,16 @@ class ChartCache:
         self.min_valid = int(min_valid)
         self.spec = spec or ChannelSpec.base()
         self.use_attributes = self.spec.n_channels > 8
+        # 0 keeps the historical unbounded cache; >0 evicts FIFO so that plans with
+        # several rate variants per chart cannot grow a worker without bound.
+        self.max_entries = int(max_entries)
         self._cache: dict[int, tuple] = {}
         self._attr_cache: dict[int, object] = {}
+
+    def _put(self, d: dict, key: int, value) -> None:
+        d[key] = value
+        if self.max_entries and len(d) > self.max_entries:
+            d.pop(next(iter(d)))
 
     def get(self, cid: int):
         cid = int(cid)
@@ -135,7 +143,7 @@ class ChartCache:
             except Exception:
                 events, n_frames = tuple(), 0
             hit = (events, int(n_frames))
-            self._cache[cid] = hit
+            self._put(self._cache, cid, hit)
         return hit
 
     def get_attrs(self, cid: int):
@@ -146,7 +154,7 @@ class ChartCache:
                 hit = parse_attributes(str(self.store.path(cid)), self.frame_hz)
             except Exception:
                 hit = None
-            self._attr_cache[cid] = hit
+            self._put(self._attr_cache, cid, hit)
         return hit
 
     def build(self, cid: int, starts: list[int]):

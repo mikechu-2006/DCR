@@ -207,3 +207,21 @@ slurm_*.err
 
 # P2/P4 多种子训练的逐 seed 日志（本地产物；JSON 汇总入库）
 results/p4_multiseed/logs/
+
+# ------------------------------------------------------------------------------
+# 临时跑批与本地素材 / Scratch run artifacts & local media
+# ------------------------------------------------------------------------------
+# 跑批时在仓库根生成的 .tmp_* 目录（计划快照、日志、中间结果），只在本机有用；
+# 需要留档的结论请写进 docs/ 或 results/ 的 summary。
+# Scratch .tmp_* dirs written during runs; keep only curated conclusions.
+.tmp_*/
+.tmp_*
+
+# 本地素材 / local media:
+#   *.osk            osu! 皮肤包（约 36 MB），不是谱面数据
+#   Poster (Copy).*  海报的重复稿（Poster.{svg,pdf,png} 才是成品）
+*.osk
+Poster (Copy).*
+
+# 逐 core 的原始曲线（每份 30–150 MB，可重算）；同目录的 d_sunny*.json 汇总仍在库里
+results/d2v_e1_e3/h4c/a20d/history_core_scores/*/sunny_*.jsonl

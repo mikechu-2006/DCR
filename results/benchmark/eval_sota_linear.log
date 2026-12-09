@@ -1,0 +1,45 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[ext5] coverage 1.000
+/home/mikechu/anaconda3/lib/python3.13/site-packages/joblib/_multiprocessing_helpers.py:44: UserWarning: [Errno 13] Permission denied.  joblib will operate in serial mode
+  warnings.warn("%s.  joblib will operate in serial mode" % (e,))
+[D300K_P2] n=1382 MAE=0.9637 rho=0.8001 raw_rho=0.8001
+[D300K_EXT5] n=1382 MAE=0.8736 rho=0.8297 raw_rho=0.8296
+[RM_L] n=1382 MAE=0.8095 rho=0.8670 raw_rho=0.8669
+[F180_L] n=1382 MAE=0.7940 rho=0.8766 raw_rho=0.8766
+[D2V_A20D_P] n=1382 MAE=0.8088 rho=0.8638 raw_rho=0.8638
+[sunny_star] n=1382 MAE=0.6560 rho=0.9080 raw_rho=0.9080
+[msd_overall] n=1382 MAE=0.9143 rho=0.7923 raw_rho=0.7923
+[Sunny] n=1363 MAE=0.3884 rho=0.9049 raw_rho=0.9057
+[Daniel] n=1151 MAE=0.2465 rho=0.8661 raw_rho=0.8662
+[XDC1] n=1208 MAE=0.2105 rho=0.8946 raw_rho=0.8948
+[Koishi] n=1106 MAE=0.1536 rho=0.8954 raw_rho=0.8954
+[Azusa] n=1278 MAE=0.2616 rho=0.9114 raw_rho=0.9114
+[ISOR] n=1280 MAE=0.2669 rho=0.8971 raw_rho=0.8972
+[Roxy] n=1130 MAE=0.2113 rho=0.8697 raw_rho=0.8697
+[Companella] n=1382 MAE=0.4708 rho=0.8845 raw_rho=0.8847
+[Mixed] n=1382 MAE=0.2895 rho=0.9201 raw_rho=0.9202
+[P1h] n=1382 MAE=0.5180 rho=0.8470 raw_rho=0.8472
+# VSRG Dan benchmark — fixed180 SOTA, 5-fold linear beta
+
+Calibration: expected ~ a + beta * score, OLS, fitted on 4 folds and applied out-of-fold (5 chart-group folds, seed 0).
+raw_* columns are uncalibrated (only ordering is meaningful for latent scores).
+
+| method | cov | MAE(cal) | RMSE | bias | R2 | rho(cal) | rho(raw) | MAE 95% CI |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| D300K_P2 | 100.0% | 0.9637 | 1.2924 | +0.0001 | 0.8012 | 0.8001 | 0.8001 | [0.9192, 1.0100] |
+| D300K_EXT5 | 100.0% | 0.8736 | 1.1788 | +0.0001 | 0.8346 | 0.8297 | 0.8296 | [0.8330, 0.9162] |
+| RM_L | 100.0% | 0.8095 | 1.0727 | -0.0007 | 0.8631 | 0.8670 | 0.8669 | [0.7730, 0.8480] |
+| F180_L | 100.0% | 0.7940 | 1.0499 | -0.0004 | 0.8688 | 0.8766 | 0.8766 | [0.7597, 0.8319] |
+| D2V_A20D_P | 100.0% | 0.8088 | 1.0822 | -0.0002 | 0.8606 | 0.8638 | 0.8638 | [0.7728, 0.8471] |
+| sunny_star | 100.0% | 0.6560 | 0.8715 | -0.0002 | 0.9096 | 0.9080 | 0.9080 | [0.6287, 0.6874] |
+| msd_overall | 100.0% | 0.9143 | 1.2349 | -0.0008 | 0.8185 | 0.7923 | 0.7923 | [0.8723, 0.9559] |
+| Sunny | 98.6% | 0.3884 | 0.5467 | -0.0002 | 0.9580 | 0.9049 | 0.9057 | [0.3696, 0.4100] |
+| Daniel | 83.3% | 0.2465 | 0.3531 | +0.0002 | 0.8997 | 0.8661 | 0.8662 | [0.2311, 0.2613] |
+| XDC1 | 87.4% | 0.2105 | 0.3253 | +0.0001 | 0.9209 | 0.8946 | 0.8948 | [0.1965, 0.2257] |
+| Koishi | 80.0% | 0.1536 | 0.2030 | +0.0000 | 0.9520 | 0.8954 | 0.8954 | [0.1455, 0.1617] |
+| Azusa | 92.5% | 0.2616 | 0.3861 | -0.0003 | 0.9780 | 0.9114 | 0.9114 | [0.2464, 0.2773] |
+| ISOR | 92.6% | 0.2669 | 0.3841 | +0.0000 | 0.9782 | 0.8971 | 0.8972 | [0.2520, 0.2806] |
+| Roxy | 81.8% | 0.2113 | 0.3072 | +0.0001 | 0.9101 | 0.8697 | 0.8697 | [0.1982, 0.2248] |
+| Companella | 100.0% | 0.4708 | 0.6957 | -0.0001 | 0.9424 | 0.8845 | 0.8847 | [0.4443, 0.4990] |
+| Mixed | 100.0% | 0.2895 | 0.5047 | +0.0000 | 0.9697 | 0.9201 | 0.9202 | [0.2679, 0.3123] |
+| P1h | 100.0% | 0.5180 | 0.6628 | -0.0001 | 0.9477 | 0.8470 | 0.8472 | [0.4974, 0.5406] |

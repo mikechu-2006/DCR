@@ -1,0 +1,60 @@
+{
+ "schema": "dcr.prereg.tenseed_sched10_ep08.v1",
+ "created": "2026-12-08",
+ "question": "Under one unified readout protocol (sched10 cosine LR, no early stop, val-best epoch), what are the per-head mean/variance and 10-head ensemble of B and BD3z at ep08 for L128 vs L512, with 10 MLP seeds?",
+ "units": {
+  "l128": {
+   "emb": "results/e3_e4/headvar/emb/l128/ep08",
+   "ckpt_provenance": "l128 seed0 epoch07.pt (=ep08), step 24820"
+  },
+  "l512": {
+   "emb": "results/e3_e4/emb/l512/ep08",
+   "ckpt_provenance": "l512 seed0 epoch07.pt (=ep08), step 24820"
+  }
+ },
+ "arms": [
+  "B",
+  "BD3z"
+ ],
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "design": "paired: one canonical (f,h) init per seed and one pair-shuffle stream per seed, shared by both arms and both radii",
+ "readout": {
+  "optimizer": "AdamW lr=1e-3 wd=1e-4, batch 8192 pairs, grad clip 1.0",
+  "epochs": 10,
+  "patience": 99,
+  "lr_schedule": "cosine, T_max = 10 epochs, eta_min = 0.05*lr",
+  "checkpoint_selection": "val-best epoch by val record NLL among the 10 epochs",
+  "mlp": "512->128->GELU->1 residual head, last layer zero-init"
+ },
+ "metrics": {
+  "primary": "test record NLL with beta fitted on val",
+  "secondary": [
+   "test pair NLL",
+   "test macro NLL"
+  ],
+  "per_head": "mean, SD (ddof=1), variance, min, max, median over the 10 heads",
+  "ensemble": "chart-wise mean of the 10 head scores; beta refit on val ensemble, frozen for test"
+ },
+ "reported_contrasts": [
+  "BD3z - B within each radius (per-head paired mean/SD and ensemble delta)",
+  "L512 - L128 within each arm (per-head paired mean/SD and ensemble delta)",
+  "ensemble deltas with player_id_base cluster paired bootstrap, 2000 reps (scripts/paired_bootstrap_scores.py)"
+ ],
+ "notes": [
+  "This run changes only the readout protocol vs the earlier 8-head ep08 matrices (40-epoch schedule, patience 6): 10 seeds, 10-epoch schedule, no early stop, val-best.",
+  "No continued pretraining; frozen cached encoders.",
+  "Split table data/processed/step1_h4c_fixed180_a995_split.parquet; cache coverage 12964/1450/1357 charts."
+ ],
+ "planned_runtime": "~10-15 min total on one RTX A6000"
+}

@@ -1,0 +1,3 @@
+OMP: Warning #179: Function Can't set size of SHM failed:
+[win] ckpt=runs/d2v_e1_e3/h4c/fixed180_a995/train/D/s1/views_300000.pt step=7198 device=cpu channels=20
+[win] 2/691 charts windows=16 23.1s

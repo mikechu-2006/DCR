@@ -245,6 +245,9 @@
 - 2026-12-06 v3：按用户规格重写 E3（30 s 块、首尾标记共享、A_inv 强置换不变、A_order 带方向相对时间、主对比、推理时打乱诊断、正控、CI 判定规则）；删去“优于任何置换不变预测器”“学习曲线排除容量不足”这类过强表述，改为“在真实留出上稳定胜过充分训练的无序头”与训练充分性诊断+替代解释清单；E2 整谱 BT 微调暂缓（B vs B+BD 口径未定）；执行顺序更新为 E1a/E1b/E4/E3。
 - 2026-12-07 v4：E1a 的 8-epoch 复核按用户决定取消（ep05 负结论维持）；E3/E4 在 121.12.5.46（A6000）执行完毕（§11）；两者都未在冻结 B 之上给出实用增量 → E5 两分支触发条件均未满足；E2 仍暂缓，E1b seed0 ep03 矩阵仍待补。
 - 2026-12-07 v5：新增“交换 pool/MLP 顺序”实验（§12）：mlp_pool − pool_mlp = +0.00071 [−0.00049, +0.00180]，无协议层面提升；pool_mlp 精确复现矩阵 B。
+- 2026-12-08 v6：读出头方差实验（§13）：L128 ep05 8 头等权 0.545346（3 头 0.549036），SD8 0.004985，val–test 头排序 Spearman −0.476；init/order 方差同量级；顺序方差对照中 MLP-first 的 init 方差显著更低（ΔSD −0.0038 [−0.0044,−0.0032]）且均值更好，但 L512 ep08 未复现。
+- 2026-12-08 v7：代码复核更正（§13）：`train_mlp_arm` 恒恢复 val-best，旧“固定 epoch”两组实际是 10 轮内 val-best；新增 `--dump-final-epoch` 后重做 4 读数：固定 final ep10 时退火日程对头 SD 无显著作用（ΔSD +0.00016，CI 含 0），“10ep 日程把 SD 减半”作废；sched40 下 val 选点把 SD 从 0.0021 放大到 0.0050。旧 `train_loss` 日志只记最后 batch，已修。
+- 2026-12-07 v6：新增扩展聚合实验（§13，结果文档 §17）：threshold pooling（项目 dcr/threshold_pool.py）与 Lp 聚合（LpHead 约定）在 post-hoc 与热启动联合微调下都没有超过“继续训练均值聚合”的对照；TP κ=2 显著略差（+0.00021），Lp p=2 集成 null（−0.00005，逐 seed −0.0004 量级）。
 
 ## 10. 2026-12-07 状态更新：E1a 三 seed 复现未通过（G1 失败）
 
@@ -275,3 +278,25 @@
 - **诊断**：mlp_pool 的 val record 更好（0.5552 vs 0.5608，三 seed 一致）但 test 不改善；β_val 0.8365 vs β_test 0.7483，校准迁移更差；oracle test-β 下 0.540966（−0.00041），共享 β 下 0.541290（−0.00023），test 加权 pair 准确率 +0.00161 → 排序可能略好但被校准抵消，远低于 0.002 实用尺度。
 - **判定**：交换顺序在本设定下没有协议层面提升；token 级难度在 val 上更拟合但没有迁移到 test。若继续，应联合校准/对 token 分支加正则，单换顺序优先级低。
 - **产物/脚本**：`results/e3_e4/pool_mlp/`；`scripts/fit_pool_mlp_swap.py`；远端 token 缓存 `results/e3_e4/token_states`。
+
+## 13. 2026-12-07 扩展聚合实验：threshold pooling 与 Lp（结果文档 §17）
+
+- **问题**：§16 的 mlp_pool 是“逐 token MLP → 判定加权平均”；换成项目已有的 threshold pooling（dcr/threshold_pool.py：解 Σp_i(d_i−x)_+ = δP，x=max_k(S_k−δP)/W_k）或 Lp 聚合（LpHead 约定：s=max(d,0)，x=(Σp s^p/Σp)^{1/p}）是否更好？
+- **对齐先验**：threshold pooling Stage A（docs/threshold_pooling_results.md）用 per-token 线性头、δ 网格 0.01–1.0，δ=0.1 最好、δ=10 退化为均值；本实验 δ=κσ_r（σ_r=train token r 的 std，per seed），κ 网格 0.1–10，κ=5/10 端点作为均值检查。Lp p∈{1,2,4,8}。
+- **Level A（post-hoc）**：冻结 3 个 mlp_pool 头，只换聚合。TP 仅在 κ≈2 与均值持平（val −3.4e-5、test +1.4e-4），κ≤1.5 单调变差；Lp 随 p 单调变差（p=1 +0.0034，p=8 +0.052）。按 val 选 κ*=2；Lp 的 val 最优 p=1 退化，改用 p=2 进 Level B。
+- **Level B（热启动联合微调，lr 1e-4，3 seed）**：mean_ctl（同预算均值对照）test 0.541736；tp(κ=2) 0.541942（Δ vs mean_ctl **+0.00021 [+0.00010,+0.00032]**）；lp(p=2) 0.541692（Δ −0.00005 [−0.00033,+0.00025]；逐 seed −0.00014/−0.00044/−0.00074，3/3 为负但幅度仅 −0.0004）。三臂都仍差于冻结 B（CI 跨 0）。额外 fine-tune 本身给出 −0.00050 的小增益（mean_ctl vs A0）。
+- **判定**：这两种扩展聚合在本设定下不构成实用增量；TP 无提升且略差，Lp p=2 只有远低于 0.002 的弱逐 seed 信号，未超过“继续训练均值聚合”的对照。
+- **限制**：单 checkpoint；p=4/8 只做 post-hoc；TP δ 固定为 warm-start σ；val 兼作选参/早停/β；3 seed。
+- **产物/脚本**：results/e3_e4/agg_ext/；scripts/scan_agg_ext.py、scripts/fit_agg_ext.py；token 缓存 results/e3_e4/token_states（17.85M token，18.3 GB fp16）。
+- **下一步建议**：聚合方向若继续，应换更强的 token 级表示（或线性 token 头 + 从零训练 + 训练中 δ 重标定），而不是在 warm-start MLP 上继续换聚合。
+
+## 13. 2026-12-08 读出头方差实验结果（详见 [headvar 计划 §9](2026-12-07_readout_head_variance.md) 与[结果文档 §17](../s512l_attention_radius_results.md)）
+
+- **8 头 vs 3 头（L128 ep05）**：8 头等权 test 0.545346（3 头 0.549036，−0.0037）；SD8 0.004985；单头 0.5448–0.5599；ensemble-size 曲线 3→8 接近饱和。条件 CI [0.54133, 0.54926]，含头抽样 CI [0.54096, 0.55110] → **头抽样不确定度 ~±0.005，仍大于 0.002 实用尺度**。
+- **选头规则**：R1 等权 0.545346；R2 val-top3 0.544262；R3 val-top1 0.545677；own-β 选头更差（≤0.5537）。val–test 头排序 Spearman **−0.476** → 正式弃用 val 选头（预注册 H2 成立）。
+- **方差来源（2026-12-08 复核更正）**：发现 `train_mlp_arm` 结束后恒恢复 val-best（`--patience 99` 不例外），旧 “fixed 10 epoch” 两组实际打分的都是 val-best checkpoint（best_ep 均 <10）→ 此前“早停不是主因”作废。修正后的 4 读数：固定 final ep10 时 ΔSD(10ep−40ep)=+0.000160 [−0.000076,+0.000395]（**CI 含 0，退火本身不改变头方差**）；val-best 口径 −0.002558 [−0.002845,−0.002267]（旧差异来源），且 sched40 内 val 选点把 SD 从 0.0021 放大到 0.0050。→ 方差来自 init/pair-order 抽样 + 长/高 LR 日程下 val 选点噪声；不是 lr/wd/初始化参数设错。
+- **顺序—init 方差（用户假设）**：L128 ep05 D_init 上 SD(pool)=0.005765 → SD(token)=0.001961，**ΔSD −0.003804 [−0.004358,−0.003209]**；combined ΔSD −0.001632 [−0.001971,−0.001285]；score-space RMS 与 Spearman 同向。副产物：token-first 在该 encoder 上均值更好（D_init 集成 −0.0086，combined −0.0019）。
+- **未复现点**：§12 的 L512 ep08 3 头对照是 +0.00071（token 略差、ns）。**方向依赖 encoder/预训练点**；要把 token-first 升级为一般结论，需 L512 ep08 的 8 头复核（token 缓存已有，约 1.5–2 h）。
+- **对旧结论的影响**：所有基于 3 头集成的 ±0.002 比较（E1a、E3/E4 的 B 基线等）都应标注“读出头抽样不确定度 ~±0.005”，旧 CI 低估了这部分；E1a pilot 的 −0.00655 需在 8 头口径下重算才能下最终结论。
+- **2026-12-08 补：ep08 统一 10 seed（sched10/val-best）**（详见[结果文档 §20](../s512l_attention_radius_results.md)）：10 头 ensemble B 口径 L128 0.545671 / L512 0.540711，L512−L128 = −0.00496 [−0.00611, −0.00387]（10/10 头负）；单头 SD ≈0.002；BD3z 相对 B 无稳定增益。**建议用“10 头 sched10/val-best ensemble”作为后续半径比较的默认读数**（②的答案）。
+- **待定**：① L512 ep08 8 头 pool/token 复核；② ~~8 头是否作为默认口径~~（已由 10 头 sched10 口径替代）；③ 10ep LR 日程是否正式采用（已在本协议固定）；④ 固定隐藏层凸读出（无头抽样）尚未跑，是 ±0.002 级比较更便宜的方向。

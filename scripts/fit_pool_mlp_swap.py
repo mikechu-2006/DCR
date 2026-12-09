@@ -197,10 +197,22 @@ def eval_pairs(x, pr):
     return float(beta), metrics(x, pr["ia"], pr["ib"], pr["y"], pr["w"], pr["pp"], beta)
 
 
+def ensure_canonical_state(states, seed):
+    """Rebuild a missing canonical f state exactly as build_canonical_states does."""
+    seed = int(seed)
+    if seed in states:
+        return
+    torch.manual_seed(seed)
+    m = MLP(DIM, 128)
+    states[seed] = {"f": {k: v.detach().clone() for k, v in m.state_dict().items()}}
+
+
 def make_model(args, states, seed, device):
-    torch.manual_seed(int(seed))
+    init_seed = (int(args.fixed_init_seed)
+                 if getattr(args, "fixed_init_seed", None) is not None else int(seed))
+    ensure_canonical_state(states, init_seed)
     model = MLP(DIM, args.hidden).to(device)
-    model.load_state_dict({k: v.clone() for k, v in states[int(seed)]["f"].items()})
+    model.load_state_dict({k: v.clone() for k, v in states[init_seed]["f"].items()})
     return model
 
 
@@ -220,7 +232,9 @@ def train_one(arm, args, data, pairs, states, seed, cache):
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.wd)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(
         opt, T_max=max(1, spe * args.epochs), eta_min=args.lr * 0.05)
-    rng = np.random.default_rng(int(seed))
+    pair_seed = (int(args.fixed_pair_seed)
+                 if getattr(args, "fixed_pair_seed", None) is not None else int(seed))
+    rng = np.random.default_rng(pair_seed)
     best = {"rec": float("inf"), "ep": -1, "state": None}
     bad = 0
     curves = []
@@ -276,7 +290,8 @@ def train_one(arm, args, data, pairs, states, seed, cache):
     model.load_state_dict(best["state"])
     model.eval()
     out = {"arm": arm, "seed": int(seed), "best_ep": best["ep"] + 1, "curves": curves,
-           "scores": {}}
+           "init_seed": (int(args.fixed_init_seed) if getattr(args, "fixed_init_seed", None) is not None else int(seed)),
+           "pair_seed": pair_seed, "scores": {}}
     xs = {}
     for split in ("val", "test"):
         with torch.no_grad():
@@ -309,6 +324,10 @@ def main():
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--arms", default="pool_mlp,mlp_pool")
     ap.add_argument("--seeds", default="0,1,2")
+    ap.add_argument("--fixed-init-seed", type=int, default=None,
+                    help="use this canonical init for every head (variance decomposition)")
+    ap.add_argument("--fixed-pair-seed", type=int, default=None,
+                    help="use this pair-shuffle seed for every head (variance decomposition)")
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--patience", type=int, default=6)
     ap.add_argument("--batch-pairs", type=int, default=8192)

@@ -588,15 +588,18 @@ def build_canonical_states(dim: int, hidden: int, seeds: list[int]):
     return states, top.hexdigest(), per_seed_hash
 
 
-def make_arm(kind: str, dim: int, hidden: int, states: dict, seed: int, device) -> ResidualArm:
+def make_arm(kind: str, dim: int, hidden: int, states: dict, seed: int, device,
+             init_seed: int | None = None) -> ResidualArm:
+    """seed names the head; init_seed selects which canonical init it starts from."""
+    init_seed = int(seed if init_seed is None else init_seed)
     use_h = GKEY[kind] is not None
     use_f = kind not in NO_F_ARMS
     arm = ResidualArm(dim, hidden, use_h, use_f=use_f)
     state = {}
     if use_f:
-        state.update({f"f.{k}": v.clone() for k, v in states[seed]["f"].items()})
+        state.update({f"f.{k}": v.clone() for k, v in states[init_seed]["f"].items()})
     if use_h:
-        state.update({f"h.{k}": v.clone() for k, v in states[seed]["h"].items()})
+        state.update({f"h.{k}": v.clone() for k, v in states[init_seed]["h"].items()})
     arm.load_state_dict(state)
     return arm.to(device)
 
@@ -614,8 +617,9 @@ def score_arm(arm: ResidualArm, Z, G, base, device) -> np.ndarray:
 def train_mlp_arm(arm, tr, va, va_pairs, args, seed, tag) -> dict:
     """Same recipe as fit_readout_arms.train_residual_mlp2 / fit_readout_d3.train."""
     device = torch.device(args.device)
+    pair_seed = int(args.fixed_pair_seed) if getattr(args, "fixed_pair_seed", None) is not None else int(seed)
     torch.manual_seed(seed)  # no RNG is consumed by the loop; mirrors the round-1 order
-    np.random.seed(seed)
+    np.random.seed(pair_seed)
 
     Ztr = torch.as_tensor(tr["z"], dtype=torch.float32, device=device)
     Gtr = Ztr if tr["g"] is tr["z"] else torch.as_tensor(
@@ -633,9 +637,20 @@ def train_mlp_arm(arm, tr, va, va_pairs, args, seed, tag) -> dict:
     opt = torch.optim.AdamW(arm.parameters(), lr=args.lr, weight_decay=args.wd)
     n = len(tr["y"])
     spe = max(1, n // args.batch_pairs)
+    sched_epochs = int(getattr(args, "sched_epochs", 0) or args.epochs_readout)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(
-        opt, T_max=max(1, spe * args.epochs_readout), eta_min=args.lr * 0.05)
-    rng = np.random.default_rng(seed)
+        opt, T_max=max(1, spe * sched_epochs), eta_min=args.lr * 0.05)
+    rng = np.random.default_rng(pair_seed)
+    sub_n = min(n, 100_000)
+    sub_it = torch.as_tensor(np.random.default_rng(0).choice(n, size=sub_n, replace=False),
+                             dtype=torch.long, device=device)
+
+    def train_sub_nll():
+        with torch.no_grad():
+            logit = (btr[ib[sub_it]] + arm(Ztr[ib[sub_it]], Gtr[ib[sub_it]])
+                     - btr[ia[sub_it]] - arm(Ztr[ia[sub_it]], Gtr[ia[sub_it]]))
+            return float((ww[sub_it] * F.binary_cross_entropy_with_logits(
+                logit, yy[sub_it], reduction="none")).sum() / ww[sub_it].sum())
 
     def val_scores():
         with torch.no_grad():
@@ -644,8 +659,12 @@ def train_mlp_arm(arm, tr, va, va_pairs, args, seed, tag) -> dict:
     best = {"rec": float("inf"), "ep": -1, "state": None}
     bad = 0
     loss = 0.0
+    step_loss_sum = 0.0
+    nstep = 0
     for ep in range(args.epochs_readout):
         perm = rng.permutation(n)
+        step_loss_sum = 0.0
+        nstep = 0
         for s in range(spe):
             idx = perm[s * args.batch_pairs:(s + 1) * args.batch_pairs]
             it = torch.as_tensor(idx, dtype=torch.long, device=device)
@@ -658,10 +677,15 @@ def train_mlp_arm(arm, tr, va, va_pairs, args, seed, tag) -> dict:
             torch.nn.utils.clip_grad_norm_(arm.parameters(), 1.0)
             opt.step()
             sched.step()
+            step_loss_sum += float(loss.detach())
+            nstep += 1
         xv = val_scores()
         beta, mv = eval_scores(xv, va_pairs)
         rec = mv["record"]
-        log(f"  {tag} ep={ep + 1} train_loss={float(loss.detach()):.5f} "
+        log(f"  {tag} ep={ep + 1} lr={float(opt.param_groups[0]['lr']):.3e} "
+            f"train_sub_nll={train_sub_nll():.5f} "
+            f"train_batch_mean={step_loss_sum / max(1, nstep):.5f} "
+            f"last_batch={float(loss.detach()):.5f} "
             f"val_record={rec:.6f} beta={beta:.4f}")
         if rec < best["rec"] - 1e-6:
             best = {"rec": rec, "ep": ep,
@@ -673,8 +697,17 @@ def train_mlp_arm(arm, tr, va, va_pairs, args, seed, tag) -> dict:
                 break
     if best["state"] is None:
         raise SystemExit(f"[matrix] ERROR: no early-stopping state for {tag}")
+    # Export the final-epoch weights separately from the val-best weights: with
+    # --patience 99 the loop runs to the last epoch, but the historical code path
+    # still restores the val-best state, so "fixed epochs" must not be confused
+    # with "final-epoch checkpoint" (see 2026-12-08 review).
+    final_state = {k: v.detach().clone() for k, v in arm.state_dict().items()}
+    xv_final = val_scores()
+    beta_f, mv_f = eval_scores(xv_final, va_pairs)
     arm.load_state_dict(best["state"])
-    return best
+    return {**best, "final_state": final_state,
+            "final_ep": int(args.epochs_readout),
+            "final_val_record": float(mv_f["record"]), "final_beta": float(beta_f)}
 
 
 def fit_mlp_arms(prep: dict, pairs: dict, canonical: dict, w_a: np.ndarray, states: dict,
@@ -693,7 +726,10 @@ def fit_mlp_arms(prep: dict, pairs: dict, canonical: dict, w_a: np.ndarray, stat
         arm_dir.mkdir(parents=True, exist_ok=True)
         per_seed, seed_scores = [], []
         for seed in args.seeds:
-            arm = make_arm(kind, dim, args.hidden, states, seed, device)
+            init_seed = (int(args.fixed_init_seed)
+                         if getattr(args, "fixed_init_seed", None) is not None else int(seed))
+            arm = make_arm(kind, dim, args.hidden, states, seed, device,
+                           init_seed=init_seed)
             tr = {"z": prep["data"]["z"]["train"],
                   "g": prep["data"][gkey]["train"] if gkey else prep["data"]["z"]["train"],
                   "base": base["train"],
@@ -714,6 +750,8 @@ def fit_mlp_arms(prep: dict, pairs: dict, canonical: dict, w_a: np.ndarray, stat
                 "arm": kind,
                 "seed": int(seed),
                 "seed_id": int(seed),
+                "init_seed": int(init_seed),
+                "pair_seed": int(args.fixed_pair_seed) if getattr(args, "fixed_pair_seed", None) is not None else int(seed),
                 "val": rep["val"],
                 "test": rep["test"],
                 "beta": rep["beta"],
@@ -733,6 +771,32 @@ def fit_mlp_arms(prep: dict, pairs: dict, canonical: dict, w_a: np.ndarray, stat
             seed_dir.mkdir(parents=True, exist_ok=True)
             write_json(seed_dir / "metrics_seed.json", meta)
             dump_scores(seed_dir, canonical, {"val": xs["val"], "test": xs["test"]})
+            if getattr(args, "dump_final_epoch", 0) and best.get("final_state") is not None:
+                keep = {k: v.detach().clone() for k, v in arm.state_dict().items()}
+                arm.load_state_dict(best["final_state"])
+                xs_f = {split: score_arm(arm, prep["data"]["z"][split],
+                                         prep["data"][gkey][split] if gkey else None,
+                                         base[split], device) for split in SPLITS}
+                rep_f = report(xs_f["val"], xs_f["test"], pairs)
+                fdir = seed_dir / "final"
+                fdir.mkdir(parents=True, exist_ok=True)
+                write_json(fdir / "metrics_final.json", {
+                    "radius": radius, "epoch": epoch, "arm": kind, "seed": int(seed),
+                    "epochs": int(args.epochs_readout),
+                    "sched_epochs": int(getattr(args, "sched_epochs", 0) or args.epochs_readout),
+                    "val": rep_f["val"], "test": rep_f["test"], "beta": rep_f["beta"],
+                    "val_record_final": float(best.get("final_val_record", float("nan"))),
+                    "best_ep": int(best["ep"] + 1)})
+                dump_scores(fdir, canonical, {"val": xs_f["val"], "test": xs_f["test"]})
+                torch.save({
+                    "state_dict": {k: v.detach().cpu() for k, v in arm.state_dict().items()},
+                    "meta": {"radius": radius, "epoch": epoch, "arm": kind,
+                             "seed": int(seed), "checkpoint": "final",
+                             "epochs": int(args.epochs_readout)}}, fdir / "head.pt")
+                arm.load_state_dict(keep)
+                log(f"{kind} seed={seed} FINAL ep={args.epochs_readout} "
+                    f"val={rep_f['val']['record']:.6f} test={rep_f['test']['record']:.6f} "
+                    f"(val-best ep={best['ep'] + 1})")
             torch.save({
                 "state_dict": {k: v.detach().cpu() for k, v in arm.state_dict().items()},
                 "meta": {"radius": radius, "epoch": epoch, "arm": kind,
@@ -839,7 +903,16 @@ def main(argv=None) -> int:
     ap.add_argument("--max-pairs", type=int, default=2_000_000)
     ap.add_argument("--maxiter", type=int, default=100, help="arm A L-BFGS iterations")
     ap.add_argument("--seeds", default="0,1,2")
+    ap.add_argument("--fixed-init-seed", type=int, default=None,
+                    help="use this canonical init for every head (variance decomposition)")
+    ap.add_argument("--fixed-pair-seed", type=int, default=None,
+                    help="use this pair-shuffle seed for every head (variance decomposition)")
     ap.add_argument("--epochs-readout", type=int, default=40)
+    ap.add_argument("--dump-final-epoch", type=int, default=0,
+                    help="also dump the final-epoch (not val-best) scores/head under sNN/final/")
+    ap.add_argument("--sched-epochs", type=int, default=0,
+                    help="cosine LR schedule length in epochs (0 = epochs-readout); "
+                         "use with a shorter --epochs-readout to separate LR schedule from early stopping")
     ap.add_argument("--patience", type=int, default=6)
     ap.add_argument("--batch-pairs", type=int, default=8192)
     ap.add_argument("--lr", type=float, default=1e-3)
@@ -892,8 +965,10 @@ def main(argv=None) -> int:
     need_views = tuple(sorted({GKEY[a] for a in args.arms if a in MLP_ARMS and GKEY[a]}))
     validate_required_views(units, need_views)
     dim = npz_feature_dim(units[0][2] / "emb_train.npz")
+    init_seeds = ([int(args.fixed_init_seed)] if args.fixed_init_seed is not None
+                  else list(args.seeds))
     states, init_hash, per_seed_hash = build_canonical_states(
-        dim, args.hidden, args.seeds)
+        dim, args.hidden, init_seeds)
     torch.save({"states": states, "seeds": [int(s) for s in args.seeds],
                 "init_hash": init_hash,
                 "construction": "torch.manual_seed(seed) -> MLP f -> MLP h; "

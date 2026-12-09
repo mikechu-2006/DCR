@@ -18,6 +18,7 @@ FullChartModel.upper_window).  Checkpoints store upper_window in args.
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import math
@@ -85,13 +86,54 @@ def state_hash(model: FullChartModel) -> str:
 
 
 class SegDataset(Dataset):
+    """Plan rows -> (C, frames) rolls with one chart cache per playback rate.
+
+    rate_pct == 100 reads the original data/osu_cache .osu, so the original-speed
+    path is bit-identical to the historical runs.  Other rates read the
+    pre-materialised data/osu_rate/<rate_pct>/<beatmap_id>.osu produced by
+    scripts/materialize_rate_osu.py; segment frames come from the plan file and
+    are only clamped to the transformed chart's n_frames.
+    """
+
     def __init__(self, rows: pd.DataFrame, spec: ChannelSpec, frame_hz: int,
-                 sigma_ms: float):
+                 sigma_ms: float, rate_osu_dir: Path | None = None,
+                 max_entries: int = 1024):
         self.rows = rows.reset_index(drop=True)
+        if "rate_pct" not in self.rows.columns:
+            self.rows["rate_pct"] = 100
+        self.rate_pct = self.rows.rate_pct.astype(int).to_numpy()
+        self.frame_hz = int(frame_hz)
+        self.sigma_ms = float(sigma_ms)
+        self.spec = spec
+        self.max_entries = int(max_entries)
+        self.rate_osu_dir = None if rate_osu_dir is None else Path(rate_osu_dir)
         ids = sorted(int(x) for x in self.rows.beatmap_id.unique())
         self.store = ChartStore(ROOT / "data/osu_cache", ids=ids)
-        self.cache = ChartCache(self.store, frame_hz, 800, sigma_ms, 100, spec=spec)
-        self.frame_hz = int(frame_hz)
+        self._caches: dict[int, ChartCache] = {}
+
+    def _cache(self, rate_pct: int) -> ChartCache:
+        rate_pct = int(rate_pct)
+        hit = self._caches.get(rate_pct)
+        if hit is not None:
+            return hit
+        if rate_pct == 100:
+            store = self.store
+        else:
+            if self.rate_osu_dir is None:
+                raise RuntimeError(f"rate_pct={rate_pct} needs --rate-osu-dir")
+            ids = sorted({int(b) for b, r in zip(self.rows.beatmap_id, self.rate_pct)
+                          if int(r) == rate_pct})
+            store = ChartStore(self.rate_osu_dir / str(rate_pct), ids=ids)
+            missing = [i for i in ids if i not in store.paths]
+            if missing:
+                raise RuntimeError(
+                    f"rate_pct={rate_pct}: {len(missing)} charts missing under "
+                    f"{self.rate_osu_dir / str(rate_pct)} (first={missing[:5]}); "
+                    "run scripts/materialize_rate_osu.py")
+        cache = ChartCache(store, self.frame_hz, 800, self.sigma_ms, 100,
+                           spec=self.spec, max_entries=self.max_entries)
+        self._caches[rate_pct] = cache
+        return cache
 
     def __len__(self):
         return len(self.rows)
@@ -99,9 +141,11 @@ class SegDataset(Dataset):
     def __getitem__(self, i):
         r = self.rows.iloc[i]
         bid = int(r.beatmap_id)
-        x = build_roll(self.cache, bid, int(r.start_frame), int(r.end_frame))
+        rate = int(self.rate_pct[i])
+        x = build_roll(self._cache(rate), bid,
+                       int(r.start_frame), int(r.end_frame))
         if x is None:
-            raise RuntimeError(f"empty roll for {bid}")
+            raise RuntimeError(f"empty roll for {bid} rate={rate}")
         frames = int(x.shape[1])
         return {
             "x": torch.from_numpy(x),
@@ -111,9 +155,14 @@ class SegDataset(Dataset):
         }
 
 
-def collate(batch):
+def collate(batch, pad_multiple: int = 1):
     max_frames = max(int(b["x"].shape[1]) for b in batch)
     max_tokens = (max_frames + 1) // 2
+    if int(pad_multiple) > 1:
+        # Rounding the padded length keeps the number of distinct compiled shapes
+        # small (flex attention re-specialises per shape); padding tokens are
+        # excluded from the loss by valid_len, so this does not change the data.
+        max_tokens = int(math.ceil(max_tokens / int(pad_multiple))) * int(pad_multiple)
     max_frames = 2 * max_tokens
     c = int(batch[0]["x"].shape[0])
     x = torch.zeros(len(batch), c, max_frames, dtype=torch.float32)
@@ -128,6 +177,54 @@ def collate(batch):
         segs[i] = int(b["seg"])
     return {"x": x, "valid_len": valid, "bid": bids, "seg": segs,
             "max_tokens": max_tokens}
+
+
+class PlanBatchSampler:
+    """Fixed per-epoch order, resumable from a segment offset.
+
+    The epoch order is one randperm draw (seed*1000 + plan_epoch + 1), so the same
+    plan and seed give the same batch order in every arm, and a run killed
+    mid-epoch can resume at the first unconsumed segment instead of replaying the
+    whole epoch.
+    """
+
+    def __init__(self, order: list[int], batch_size: int, start: int = 0):
+        self.order = list(order)
+        self.batch_size = int(batch_size)
+        self.start = max(0, int(start))
+
+    def __iter__(self):
+        for i in range(self.start, len(self.order), self.batch_size):
+            yield self.order[i:i + self.batch_size]
+
+    def __len__(self):
+        return math.ceil(max(0, len(self.order) - self.start) / self.batch_size)
+
+
+def epoch_order(n: int, seed: int, ekey: int) -> list[int]:
+    gen = torch.Generator()
+    gen.manual_seed(int(seed) * 1000 + int(ekey) + 1)
+    return torch.randperm(int(n), generator=gen).tolist()
+
+
+def mem_available_gib() -> float:
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) / 2**20
+    except Exception:
+        pass
+    return -1.0
+
+
+def self_rss_gib() -> float:
+    try:
+        for line in open("/proc/self/status"):
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) / 2**20
+    except Exception:
+        pass
+    return -1.0
 
 
 def teacher_params(model):
@@ -201,11 +298,18 @@ def validate(model, loader, device, max_steps: int = 0) -> dict:
             "pred_std": pstd / max(1, nb)}
 
 
-def save_ckpt(path: Path, model, opt, ema, step: int, epoch: int, args):
+def save_ckpt(path: Path, model, opt, ema, step: int, epoch: int, args,
+              epoch_micro: int = -1, micro: int = 0, tokens_seen: int = 0,
+              pad_tokens: int = 0):
+    """Write the checkpoint atomically so an OOM kill cannot leave a torn file."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
     torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(),
                 "ema": ema.state_dict(), "step": int(step), "epoch": int(epoch),
-                "args": vars(args), "cfg": vars(args)}, path)
+                "epoch_micro": int(epoch_micro), "micro": int(micro),
+                "tokens_seen": int(tokens_seen), "pad_tokens": int(pad_tokens),
+                "args": vars(args), "cfg": vars(args)}, tmp)
+    os.replace(tmp, path)
 
 
 def write_json_atomic(path: Path, obj) -> None:
@@ -228,6 +332,24 @@ def main() -> int:
     ap.add_argument("--upper-window", type=int, default=128)
     ap.add_argument("--manifest", type=Path,
                     default=ROOT / "data/processed/full_chart_segments.parquet")
+    ap.add_argument("--val-manifest", type=Path,
+                    default=ROOT / "data/processed/full_chart_segments.parquet",
+                    help="source of pretrain_split=val rows when --manifest is an "
+                         "extended-epoch plan without val rows")
+    ap.add_argument("--rate-osu-dir", type=Path, default=ROOT / "data/osu_rate",
+                    help="root of the materialised rate-shifted .osu corpus")
+    ap.add_argument("--max-frames", type=int, default=23000,
+                    help="token capacity of the sinusoidal position table; a 420 s "
+                         "segment at 0.9x reaches 23,334 tokens")
+    ap.add_argument("--cache-entries", type=int, default=1024,
+                    help="FIFO bound per per-rate chart cache (0 = unbounded)")
+    ap.add_argument("--ckpt-every-steps", type=int, default=500,
+                    help="write a resumable partial.pt every N optimizer steps (0 = off)")
+    ap.add_argument("--min-avail-gib", type=float, default=1.5,
+                    help="checkpoint and pause when MemAvailable drops below this")
+    ap.add_argument("--pad-multiple", type=int, default=1,
+                    help="round each batch's padded token length up to this multiple "
+                         "(fewer distinct compiled shapes); 1 disables")
     ap.add_argument("--config", type=Path,
                     default=ROOT / "data2vec_main/configs/audio_style_a20.yaml")
     ap.add_argument("--out-dir", type=Path, required=True)
@@ -261,6 +383,8 @@ def main() -> int:
                     help="once this arm stops early, wait this long for the peer to reach "
                          "the same epoch so both stay in lockstep")
     ap.add_argument("--limit-charts", type=int, default=0)
+    ap.add_argument("--limit-ids", type=str, default="",
+                    help="comma-separated beatmap_ids to keep (smoke tests)")
     ap.add_argument("--limit-steps", type=int, default=0)
     ap.add_argument("--smoke-forward", action="store_true",
                     help="CPU smoke: forward/val/checkpoint plumbing without backward")
@@ -294,27 +418,44 @@ def main() -> int:
     frame_hz = int(cfg["data"]["frame_hz"])
     sigma_ms = float(cfg["data"]["gaussian_sigma_ms"])
     manifest = pd.read_parquet(args.manifest)
-    fit = manifest[manifest.pretrain_split == "fit"].copy()
-    val = manifest[manifest.pretrain_split == "val"].copy()
+    has_plan = "epoch" in manifest.columns
+    if has_plan:
+        plan_epochs = [int(e) for e in sorted(manifest.epoch.unique())]
+        base = pd.read_parquet(args.val_manifest)
+        val = base[base.pretrain_split == "val"].copy()
+    else:
+        plan_epochs = list(range(args.epochs))
+        val = manifest[manifest.pretrain_split == "val"].copy()
+    if has_plan:
+        epoch_rows = {e: manifest[manifest.epoch == e].reset_index(drop=True)
+                      for e in plan_epochs}
+    else:
+        fit = manifest[manifest.pretrain_split == "fit"].reset_index(drop=True)
+        epoch_rows = {e: fit for e in plan_epochs}
+    if args.limit_ids:
+        keep = {int(x) for x in args.limit_ids.split(",") if x.strip()}
+        epoch_rows = {e: r[r.beatmap_id.isin(keep)].reset_index(drop=True)
+                      for e, r in epoch_rows.items()}
+        val = val[val.beatmap_id.isin(keep)]
     if args.limit_charts:
-        keep = set(sorted(fit.beatmap_id.unique())[: args.limit_charts])
-        fit = fit[fit.beatmap_id.isin(keep)]
+        keep = set(sorted(manifest.beatmap_id.unique())[: args.limit_charts])
+        epoch_rows = {e: r[r.beatmap_id.isin(keep)].reset_index(drop=True)
+                      for e, r in epoch_rows.items()}
         keepv = set(sorted(val.beatmap_id.unique())[: max(8, args.limit_charts)])
         val = val[val.beatmap_id.isin(keepv)]
     log(f"host={os.uname().nodename} job={os.environ.get('SLURM_JOB_ID','')} "
-        f"arm={args.arm} upper_window={args.upper_window} "
-        f"fit_rows={len(fit)} val_rows={len(val)} "
-        f"fit_charts={fit.beatmap_id.nunique()} val_charts={val.beatmap_id.nunique()}")
-    log(f"fit_tokens={fit.n_tokens.sum()/1e6:.3f}M val_tokens={val.n_tokens.sum()/1e6:.3f}M")
+        f"arm={args.arm} upper_window={args.upper_window} plan={has_plan} "
+        f"plan_epochs={plan_epochs} val_rows={len(val)} "
+        f"val_charts={val.beatmap_id.nunique()}")
+    for e in plan_epochs:
+        rows = epoch_rows[e]
+        rates = (rows.rate_pct.value_counts().to_dict()
+                 if "rate_pct" in rows.columns else {100: len(rows)})
+        log(f"plan_epoch={e} rows={len(rows)} "
+            f"charts={rows.beatmap_id.nunique()} "
+            f"tokens={rows.n_tokens.sum()/1e6:.3f}M rates={dict(sorted(rates.items()))}")
+    log(f"val_tokens={val.n_tokens.sum()/1e6:.3f}M")
 
-    train_ds = SegDataset(fit, spec, frame_hz, sigma_ms)
-    gen = torch.Generator()
-    gen.manual_seed(args.seed)
-    train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True,
-                              num_workers=args.num_workers, pin_memory=True,
-                              collate_fn=collate, drop_last=False,
-                              persistent_workers=args.num_workers > 0,
-                              generator=gen)
     val_loader = []
     if len(val):
         val_ds = SegDataset(val, spec, frame_hz, sigma_ms)
@@ -327,7 +468,7 @@ def main() -> int:
         dim=pm["dim"], layers=pm["layers"], heads=pm["heads"],
         ff_mult=pm["ff_mult"], dropout=args.dropout,
         in_channels=spec.n_channels, conv_hidden=pm["conv_hidden"],
-        max_frames=23000, local_layers=pm["local_layers"],
+        max_frames=int(args.max_frames), local_layers=pm["local_layers"],
         window=128, upper_window=args.upper_window,
         global_tokens=pm["global_tokens"],
         global_feedback=pm["global_feedback"],
@@ -347,7 +488,11 @@ def main() -> int:
                             weight_decay=args.weight_decay, betas=(0.9, 0.98))
     ema = EMAState(teacher_params(model), enabled=True)
     start_epoch = 0
+    start_micro = 0
     gstep = 0
+    resume_micro = 0
+    resume_tokens = 0
+    resume_pad = 0
     if args.resume:
         ck = torch.load(args.resume, map_location=device, weights_only=False)
         model.load_state_dict(ck["model"])
@@ -355,13 +500,26 @@ def main() -> int:
             opt.load_state_dict(ck["optimizer"])
         if "ema" in ck:
             ema.load_state_dict(ck["ema"])
-        start_epoch = int(ck.get("epoch", -1)) + 1
+        start_epoch = int(ck.get("epoch", -1))
+        start_micro = int(ck.get("epoch_micro", -1))
+        if start_micro < 0:          # epoch-boundary checkpoint: start the next epoch
+            start_epoch += 1
+            start_micro = 0
         gstep = int(ck.get("step", 0))
-        log(f"resumed {args.resume} at epoch={start_epoch} step={gstep}")
+        resume_micro = int(ck.get("micro", 0))
+        resume_tokens = int(ck.get("tokens_seen", 0))
+        resume_pad = int(ck.get("pad_tokens", 0))
+        log(f"resumed {args.resume} at epoch={start_epoch} "
+            f"epoch_micro={start_micro} step={gstep} "
+            f"tokens_seen={resume_tokens}")
 
-    steps_per_epoch = max(1, math.ceil(len(train_loader) / max(1, args.grad_accum)))
-    schedule_epochs = args.schedule_epochs or args.epochs
-    total_steps = steps_per_epoch * schedule_epochs
+    steps_per_epoch = {
+        e: max(1, math.ceil(math.ceil(len(rows) / args.batch_size)
+                            / max(1, args.grad_accum)))
+        for e, rows in epoch_rows.items()}
+    schedule_epochs = args.schedule_epochs or len(plan_epochs)
+    total_planned = sum(steps_per_epoch.values())
+    total_steps = int(round(total_planned * schedule_epochs / max(1, len(plan_epochs))))
     warmup = max(1, int(total_steps * args.warmup_frac))
     log(f"steps_per_epoch={steps_per_epoch} total_steps={total_steps} "
         f"warmup={warmup} lr={args.lr} batch={args.batch_size}x{args.grad_accum}")
@@ -370,6 +528,7 @@ def main() -> int:
     write_json_atomic(out / "config.json", {
         "args": jsonable(vars(args)), "params": counts,
         "steps_per_epoch": steps_per_epoch, "total_steps": total_steps,
+        "schedule_epochs": schedule_epochs, "plan_epochs": plan_epochs,
         "init_hash": init_hash})
     metrics = open(out / "metrics.jsonl", "a", encoding="utf-8")
     status_path = out / "status.json"
@@ -380,15 +539,35 @@ def main() -> int:
     patience = 0
     stop_epoch = None
     val_curve = []
-    micro = 0
+    micro = resume_micro
+    tok0 = resume_tokens
+    gstep0 = gstep
     t0 = time.time()
     running = 0.0
     running_n = 0
-    tokens_seen = 0
+    tokens_seen = resume_tokens
+    pad_tokens = resume_pad
     batch_hashes = []
     last_epoch = start_epoch - 1
 
-    for epoch in range(start_epoch, args.epochs):
+    for epoch in range(start_epoch, len(plan_epochs)):
+        ekey = int(plan_epochs[epoch])
+        rows = epoch_rows[ekey]
+        skip = (start_micro * args.batch_size) if epoch == start_epoch else 0
+        sampler = PlanBatchSampler(epoch_order(len(rows), args.seed, ekey),
+                                   args.batch_size, start=skip)
+        epoch_micro = skip // args.batch_size
+        train_ds = SegDataset(rows, spec, frame_hz, sigma_ms,
+                              rate_osu_dir=args.rate_osu_dir,
+                              max_entries=args.cache_entries)
+        train_loader = DataLoader(train_ds, batch_sampler=sampler,
+                                  num_workers=args.num_workers, pin_memory=True,
+                                  collate_fn=functools.partial(
+                                      collate, pad_multiple=args.pad_multiple),
+                                  persistent_workers=False)
+        log(f"epoch_start plan_epoch={ekey} rows={len(rows)} "
+            f"steps={steps_per_epoch[ekey]} step_offset={gstep} "
+            f"skip_segments={skip} mem_avail_gib={mem_available_gib():.1f}")
         last_epoch = epoch
         model.train()
         opt.zero_grad(set_to_none=True)
@@ -398,13 +577,26 @@ def main() -> int:
             if time.time() - t0 > args.max_hours * 3600:
                 log(f"max_hours reached at epoch={epoch} micro={micro}")
                 break
+            if args.min_avail_gib > 0 and epoch_micro % 10 == 0:
+                avail = mem_available_gib()
+                if 0.0 <= avail < args.min_avail_gib:
+                    save_ckpt(out / "checkpoints" / "partial.pt", model, opt, ema,
+                              gstep, epoch, args, epoch_micro=epoch_micro,
+                              micro=micro, tokens_seen=tokens_seen,
+                              pad_tokens=pad_tokens)
+                    log(f"PAUSE_FOR_MEMORY avail_gib={avail:.2f} epoch={epoch} "
+                        f"epoch_micro={epoch_micro} step={gstep}")
+                    metrics.close()
+                    return 3
             x = batch["x"].to(device, non_blocking=True)
             valid = batch["valid_len"].to(device)
             mt = int(batch["max_tokens"])
+            pad_tokens += int(mt) * int(x.size(0)) - int(valid.sum())
             m = make_mask(valid, mt, args.seed * 1000003 + micro,
                           args.mask_prob, args.mask_length, device)
             if not bool(m.any()):
                 micro += 1
+                epoch_micro += 1
                 continue
             if len(batch_hashes) < N_BATCH_HASH:
                 hh = hashlib.sha1()
@@ -425,6 +617,7 @@ def main() -> int:
                         pred = model.predict(out_chart, m)
                         loss = F.smooth_l1_loss(pred.float(), target.float(), beta=1.0)
                 micro += 1
+                epoch_micro += 1
                 if micro >= 2:
                     break
                 continue
@@ -439,6 +632,7 @@ def main() -> int:
             running_n += 1
             tokens_seen += int(valid.sum())
             micro += 1
+            epoch_micro += 1
             if micro % args.grad_accum == 0:
                 lr = lr_at(gstep, total_steps, args.lr, warmup)
                 for grp in opt.param_groups:
@@ -450,15 +644,27 @@ def main() -> int:
                     1.0, gstep / max(1, args.ema_anneal_steps))
                 ema.update(teacher_params(model), student_ema_params(model), decay)
                 gstep += 1
+                if (args.ckpt_every_steps
+                        and gstep % args.ckpt_every_steps == 0):
+                    save_ckpt(out / "checkpoints" / "partial.pt", model, opt, ema,
+                              gstep, epoch, args, epoch_micro=epoch_micro,
+                              micro=micro, tokens_seen=tokens_seen,
+                              pad_tokens=pad_tokens)
             if micro % args.log_every == 0:
                 el = time.time() - t0
-                tok_s = tokens_seen / max(1e-9, el)
-                done_frac = gstep / max(1, total_steps)
-                eta = el * (1.0 - done_frac) / max(1e-9, done_frac) if done_frac > 0 else float("nan")
+                # both rates are per-process so a resumed run reports the rate of
+                # this attempt, not tokens accumulated before the restart
+                tok_s = (tokens_seen - tok0) / max(1e-9, el)
+                steps_done = max(1, gstep - gstep0)
+                eta = el * max(0, total_steps - gstep) / steps_done
                 rec = {"epoch": epoch, "micro": micro, "step": gstep,
                        "loss": running / max(1, running_n),
                        "lr": float(opt.param_groups[0]["lr"]),
                        "tokens_s": tok_s, "elapsed_s": el,
+                       "valid_tokens": int(tokens_seen),
+                       "pad_tokens": int(pad_tokens),
+                       "mem_avail_gib": round(mem_available_gib(), 2),
+                       "rss_gib": round(self_rss_gib(), 2),
                        "eta_s": eta, "mask_ratio": float(mask_ratio_safe(m, valid)),
                        "target_var": float(target.float().std(dim=0).mean()),
                        "pred_var": float(pred.detach().float().std(dim=0).mean())}
@@ -493,15 +699,18 @@ def main() -> int:
                       and patience >= args.early_stop_patience)
         if would_stop and stop_epoch is None:
             stop_epoch = epoch
-        if not args.no_early_stop and epoch + 1 >= args.epochs and stop_epoch is None:
+        if not args.no_early_stop and epoch + 1 >= len(plan_epochs) and stop_epoch is None:
             stop_epoch = epoch  # cap acts as the stop epoch
 
-        save_ckpt(out / "checkpoints" / "last.pt", model, opt, ema, gstep, epoch, args)
+        ck_kw = dict(micro=micro, tokens_seen=tokens_seen, pad_tokens=pad_tokens)
+        save_ckpt(out / "checkpoints" / "last.pt", model, opt, ema, gstep, epoch,
+                  args, **ck_kw)
         if epoch % max(1, args.save_every) == 0:
             save_ckpt(out / "checkpoints" / f"epoch{epoch:02d}.pt",
-                      model, opt, ema, gstep, epoch, args)
+                      model, opt, ema, gstep, epoch, args, **ck_kw)
         if improved:
-            save_ckpt(out / "checkpoints" / "best.pt", model, opt, ema, gstep, epoch, args)
+            save_ckpt(out / "checkpoints" / "best.pt", model, opt, ema, gstep,
+                      epoch, args, **ck_kw)
         write_json_atomic(status_path, {
             "role": str(out), "upper_window": int(args.upper_window),
             "epoch": int(epoch), "last_epoch": int(last_epoch),
@@ -526,7 +735,7 @@ def main() -> int:
             if peer is not None and int(peer.get("epoch", -1)) >= epoch:
                 peer_stop = peer.get("stop_epoch")
                 if stop_epoch is not None and peer_stop is not None:
-                    target_last = min(args.epochs - 1, max(stop_epoch, int(peer_stop)))
+                    target_last = min(len(plan_epochs) - 1, max(stop_epoch, int(peer_stop)))
             elif peer is None and (time.time() - t0) > args.peer_wait_minutes * 60:
                 log(f"peer status missing for {args.peer_wait_minutes} min; "
                     f"falling back to own early stop")
@@ -549,6 +758,8 @@ def main() -> int:
         "arm": args.arm, "upper_window": int(args.upper_window),
         "seed": int(args.seed), "init_hash": init_hash,
         "steps": int(gstep), "tokens_seen": int(tokens_seen),
+        "pad_tokens": int(pad_tokens),
+        "valid_token_ratio": float(tokens_seen / max(1, tokens_seen + pad_tokens)),
         "epochs_run": int(epochs_run), "last_epoch": int(last_epoch),
         "best_epoch": int(best_epoch), "best_val": float(best),
         "stop_epoch": None if stop_epoch is None else int(stop_epoch),

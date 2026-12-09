@@ -1,0 +1,106 @@
+{
+ "schema": "dcr.schedule_checkpoint.v1",
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "best_ep": {
+  "sched_10ep": [
+   9,
+   9,
+   6,
+   2,
+   2,
+   3,
+   8,
+   9
+  ],
+  "sched_40ep": [
+   8,
+   9,
+   6,
+   2,
+   2,
+   3,
+   8,
+   6
+  ]
+ },
+ "stats": {
+  "sched_10ep/best": {
+   "sd8": 0.002433087813920298,
+   "mean_test": 0.5485539769681975,
+   "ensemble_test": 0.5448879321515739,
+   "ensemble_beta": 0.7855896177221704
+  },
+  "sched_10ep/final": {
+   "sd8": 0.002254751149286829,
+   "mean_test": 0.5497845458170314,
+   "ensemble_test": 0.546722331015886,
+   "ensemble_beta": 0.7460611054194979
+  },
+  "sched_40ep/best": {
+   "sd8": 0.00499592189220767,
+   "mean_test": 0.5499511410661235,
+   "ensemble_test": 0.5455051336784152,
+   "ensemble_beta": 0.7848660274697705
+  },
+  "sched_40ep/final": {
+   "sd8": 0.0020811697030125443,
+   "mean_test": 0.5512311112318918,
+   "ensemble_test": 0.5465931115210638,
+   "ensemble_beta": 0.7350058301145043
+  }
+ },
+ "contrasts": {
+  "sd_final_sched10_minus_sched40": {
+   "point": 0.00016003649880284447,
+   "ci95": [
+    -7.573481171396288e-05,
+    0.00039456600691933837
+   ]
+  },
+  "sd_best_sched10_minus_sched40": {
+   "point": -0.002557671610403654,
+   "ci95": [
+    -0.0028451136967477166,
+    -0.0022671403117085725
+   ]
+  },
+  "sd_sched10_final_minus_best": {
+   "point": -0.00018564687812364328,
+   "ci95": [
+    -0.00043037249957492846,
+    6.078269941331762e-05
+   ]
+  },
+  "sd_sched40_final_minus_best": {
+   "point": -0.002903354987330142,
+   "ci95": [
+    -0.0032912282172258647,
+    -0.0025211077860217055
+   ]
+  },
+  "ens_final_sched10_minus_sched40": {
+   "point": 0.00013520682891388842,
+   "ci95": [
+    -9.440238023734337e-05,
+    0.0003665448379074981
+   ]
+  },
+  "ens_best_sched10_minus_sched40": {
+   "point": -0.0006146809359380418,
+   "ci95": [
+    -0.0008139100176087127,
+    -0.00041717467235741223
+   ]
+  }
+ },
+ "note": "primary = sd_final_sched10_minus_sched40; earlier fixed-epoch archives scored val-best checkpoints (best_ep < 10 everywhere)"
+}

@@ -1,0 +1,70 @@
+{
+ "schema": "dcr.readout_head_variance_prereg.v1",
+ "created": "2026-12-08",
+ "scope": "固定预训练（L128 ep05）下先解决 B 读出头方差；本阶段不做半径/预训练 seed 比较，也不改 encoder。",
+ "encoder": {
+  "checkpoint": "L128 ep05（seed 0 的 5-epoch 配对预训练，epoch04.pt；缓存整谱向量 data/newroot/l128/ep05）",
+  "features": "z（判定加权 token 均值，L2 + train z-score），与 matrix_ep05 完全一致",
+  "A": "冻结 matrix_ep05/l128/ep05 的 w_A（λ 网格在 val 上选），test record 0.559890"
+ },
+ "data": {
+  "split_table": "data/processed/step1_h4c_fixed180_a995_split.parquet（与 E3/E4、半径矩阵一致）",
+  "cached_coverage": {
+   "train": 12964,
+   "val": 1450,
+   "test": 1357
+  },
+  "note": "沿用较新实验（E3/E4、半径矩阵）的同一份 a995 数据与缓存覆盖 12,964/1,450/1,357；split 表全量 13,035/1,459 中 71/9 张谱缺少缓存，按现有口径忽略并记录。"
+ },
+ "head": {
+  "model": "s = w_A·zhat + f(zhat), f: 512->128->GELU->1, 末层零初始化",
+  "training": "record-weighted within-player BT；AdamW lr=1e-3 wd=1e-4；8192 pairs/step；≤40 epoch；val record 早停 patience 6；clip 1.0；cosine",
+  "pairs": "train cap 2,000,000 seed 0；val/test 全量",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "note": "seed 同时决定 canonical 初始化与每轮 pair 打乱顺序（与现有矩阵一致）；seeds 0-2 必须复现 matrix_ep05 的 per-head 分数。"
+ },
+ "rules": {
+  "R1": "8 头等权平均（默认、主结果）：先平均逐谱分数，再用 val 拟合该组合的 β，冻结 test",
+  "R2": "val record 前 3 头等权平均（诊断）",
+  "R3": "val record 第 1 名单头（诊断）",
+  "selection": "主口径用共同 β（A 的 β=0.9033）计算每头 val record 来选头，避免 β 拟合噪声进入选择；另报 own-β 选头敏感性；R2/R3 只作诊断，正式默认 R1。"
+ },
+ "analyses": [
+  "每头 test record（val-β）与 test-β oracle（仅诊断）",
+  "ensemble-size 曲线：所有 C(8,k), k=1..8 子集的 test record 均值/SD/min/max，1/sqrt(k) 拟合",
+  "56 个三头子集的 test record 分布与 8 头等权的位置",
+  "8 头 val record vs test record 的 Spearman；R2/R3 相对 R1 的 test regret",
+  "头间 test Spearman 与逐谱标准化差；按谱长/玩家簇的差异集中度（可选）",
+  "玩家簇 × 读出头两层 bootstrap（报告固定头条件 CI 与含头抽样 CI）",
+  "seeds 0-2 与 matrix_ep05 现有 scores parquet 的复现检查（≤1e-6）",
+  "best_ep 分布与 val 曲线（早停噪声诊断）"
+ ],
+ "decomposition": {
+  "D_init": "固定 pair 打乱 seed=0，变化 init seed 0..7（只测初始化方差）",
+  "D_order": "固定 init seed=0，变化 pair 打乱 seed 0..7（只测训练顺序方差）",
+  "purpose": "定量回答头间 test 极差 0.0155 中 init 与 order 各占多少"
+ },
+ "fixed_epoch_diagnostic": {
+  "description": "8 头、固定 10 epoch、patience=99 不早停，作为早停选择噪声的稳健性诊断（exploratory，不替换主协议）",
+  "role": "只用于解释方差来源，不用于选头或模型选择"
+ },
+ "decision_gates": {
+  "H1_convergence": "8 头等权 test ≤ 3 头 0.549036，且三头子集 SD ≤ 0.002",
+  "H2_selection": "若 R2/R3 相对 R1 的 test regret > 0.002，则正式弃用 val 选头",
+  "H3_usability": "8 头等权的层级 bootstrap CI 半宽 ≤ 0.002 才作为后续半径比较的标准读出；否则需要更多头或固定特征凸读出"
+ },
+ "fixed_feature_control": {
+  "status": "在 8 头结果出来后按 §3 方案跑（B0/B1/B2/B3/B4），本 prereg 不含其判定门",
+  "note": "不属于本阶段主判定；只作为头方差的替代读出候选"
+ },
+ "provenance": "results/e3_e4/headvar/（matrix_8h、dec_init、dec_order、fixed_epoch、logs、steps）；脚本 scripts/fit_radius_readout_matrix.py（新增 --fixed-init-seed/--fixed-pair-seed）"
+}

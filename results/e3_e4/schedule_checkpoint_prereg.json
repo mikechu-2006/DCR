@@ -1,0 +1,35 @@
+{
+ "schema": "dcr.schedule_checkpoint_prereg.v1",
+ "created": "2026-12-08",
+ "motivation": "2026-12-08 复核发现：--patience 99 只阻止提前终止，train_mlp_arm 仍会在结束时恢复 val 最佳轮权重；归档 best_ep=[9,9,6,2,2,3,8,9] / [8,9,6,2,2,3,8,6] 说明所谓 '固定 10 epoch' 两组实际打分的是 10 轮内的 val-best checkpoint，16 个头没有一个用第 10 轮权重。此前『已排除早停选点为主因』的判断收回。本实验固定 checkpoint 选择后，重新检验退火日程对头方差的作用。",
+ "encoder": "L128 ep05（冻结）",
+ "arms": {
+  "schedule_10ep": "10 个 epoch，cosine LR 日程长度 10（1e-3 -> 5e-5）",
+  "schedule_40ep": "10 个 epoch，cosine LR 日程长度 40（第 10 轮时 lr≈8.61e-4）"
+ },
+ "checkpoints": {
+  "final_ep10": "第 10 轮结束时的权重（--dump-final-epoch 1，写入 sNN/final/）",
+  "val_best": "10 轮内 val record 最优的权重（现有 metrics_seed/scores，best_ep<10 说明确实不是第 10 轮）"
+ },
+ "design": "8 个配对 seed（0..7，同 canonical init 与 pair 打乱）；同一训练轨迹同时导出两种 checkpoint；A 固定；pairs/优化器/早停 patience=99（只训满 10 轮，不提前终止）与主协议一致。",
+ "readouts": [
+  "sched10/final",
+  "sched10/val_best",
+  "sched40/final",
+  "sched40/val_best"
+ ],
+ "primary": "SD8(per-head test record, val-β) 在 final_epoch10 checkpoint 下，sched10 相对 sched40 的差 ΔSD；玩家聚类 bootstrap 2000，两日程共享重采样下标。",
+ "secondary": [
+  "val_best checkpoint 下的同一 ΔSD（应与旧 fixed_epoch / fixed_epoch10_lr40 的 0.002433 vs 0.004996 一致）",
+  "每个日程内 SD(val_best) vs SD(final_ep10)：量化 val 选点本身带来的方差",
+  "4 个读数的单头均值与 8 头等权 test record",
+  "best_ep 分布，验证 val 选点确实不是第 10 轮"
+ ],
+ "decision": {
+  "schedule_effect_on_variance": "primary ΔSD 的 95% CI 不含 0（方向按数值）→ 在固定 final checkpoint 后，短退火仍改变头方差",
+  "no_schedule_effect": "CI 含 0 → 之前观察到的 SD 差异主要来自 val 选点/checkpoint 选择，而不是退火日程本身",
+  "note": "无论结果如何，上一轮报告里『早停选择不是主因』的句子作废，按本实验重写。"
+ },
+ "compute": "2 组 × 8 头 × 10 epoch（A 固定），A6000 约 10-15 min。",
+ "provenance": "results/e3_e4/headvar/sched_{10,40}ep/；scripts/run_headvar_sched_ckpt.sh；analysis: scripts/analyze_schedule_checkpoint.py"
+}
