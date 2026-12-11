@@ -1,0 +1,7 @@
+\section{Conclusion and Limitations}
+
+DCR learns a chart difficulty score from relative player performance and predicts comparisons for held-out chart families and accounts. With matched readouts, behaviour fine-tuning improves both single-scale and pooled predictions. Combining the two window scales also improves NLL before and after fine-tuning. The pooled model with chart metadata achieves record NLL 0.5232, weighted Spearman 0.6527 and direction accuracy 74.59\%.
+
+Increasing context is expensive in the current encoder. At the roughly matched 300k-view budget, the full 60 s pipeline uses an estimated 5.5 times the FLOPs of the 16 s pipeline, with similar single-scale record NLL. The gain appears when we combine the two predictions. A second limitation is that calibrated chart scores still have room for complementary information. Adding Sunny and MinaCalc to the same metadata lowers NLL to 0.5147. This gain is measured at the final prediction and leaves open how much of the ratings' information the encoder already represents.
+
+Finally, each chart has a single score, so DCR predicts the same comparison for all players given the same two charts. Players with different pattern strengths can experience those charts in opposite difficulty orders. The shared scale describes population-level performance, while such player-specific reversals require a personalised model.

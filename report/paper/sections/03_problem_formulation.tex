@@ -1,0 +1,37 @@
+\section{Problem Formulation}
+\label{sec:formulation}
+
+\subsection{Cold-start setting and observations}
+
+We estimate difficulty for charts from families absent from training. At inference, the base model receives a chart file and produces one score. We use the same chart score for all players. To measure how it generalises, the test comparisons come from accounts absent from both training and validation.
+
+An observation is a record $(p,i,a_{pi})$, where $p$ is a fixed 180-day segment of an account's observed play history, $i$ is a chart and $a_{pi}$ is the best recorded accuracy (ACC) on $i$ in that segment. We require at least two visible plays of the chart in the segment and retain records with best ACC in $(90\%,99.5\%]$. Grouping observations by segment limits the time over which we compare performances. The available records still reflect which charts each player chose to play and which scores appeared in the public snapshots.
+
+\subsection{Pairwise likelihood}
+
+For two charts with records from segment $p$, let $y_{pij}$ be 1 if $a_{pi}>a_{pj}$, 0 if $a_{pi}<a_{pj}$, and $1/2$ on a tie. Write $d_i=f_\theta(x_i)$ for the difficulty score produced from chart content $x_i$, with higher values indicating greater difficulty. The Bradley--Terry link \cite{bradley1952} assigns the following probability to a higher ACC on $i$:
+\begin{equation}
+q_{ij} = \sigma\!\left(\beta(d_j-d_i)\right),\qquad
+\sigma(z)=\frac{1}{1+\exp(-z)},\quad \beta>0.
+\label{eq:bt}
+\end{equation}
+We minimise pairwise binary cross-entropy during behaviour training. The training link uses the model's own score scale. For evaluation, we fit one multiplicative scale $\beta$ for each method on validation comparisons and keep that value fixed on test. The comparison loss is
+\begin{equation}
+\ell_{pij}=-y_{pij}\log q_{ij}-(1-y_{pij})\log(1-q_{ij}).
+\label{eq:loss}
+\end{equation}
+
+\subsection{Role of the player and score scale}
+
+If expected performance contains a common additive ability term for the player segment, that term cancels in a within-segment difference. This motivates using same-player comparisons and lets us predict without player identifiers or player-specific parameters. Differences in pattern-specific skills and changes within a segment can still affect the observed direction. The scalar model estimates an ordering shared across the sampled population. Adding the same constant to all chart scores leaves Equation~\eqref{eq:bt} unchanged, and a positive rescaling can be absorbed into $\beta$.
+
+\subsection{Evaluation}
+
+The primary metric is the record-weighted pair negative log-likelihood (NLL). For the evaluation segments with $n_p\geq 2$ chart records and $N=\sum_p n_p$, we compute
+\begin{equation}
+\mathrm{NLL}_{\mathrm{record}} =
+\frac{1}{N}\sum_{p}\frac{2}{n_p-1}
+   \sum_{\substack{i<j\\ i,j\in p}}\ell_{pij}.
+\label{eq:nll}
+\end{equation}
+The pair weights in a segment sum to $n_p$. This prevents the number of pairs from giving long segments quadratic influence. We also report the Spearman correlation between chart score and performance loss within each segment, averaged with weights proportional to the segment's chart count ($\rho_{\mathrm{lw}}$, minimum ten charts and a defined correlation). Pair-direction accuracy uses the same record weights as NLL and measures agreement between the direction of the predicted score difference and the observed label. A tie is a separate outcome for this accuracy calculation. It matches when both the prediction and the observation are tied.

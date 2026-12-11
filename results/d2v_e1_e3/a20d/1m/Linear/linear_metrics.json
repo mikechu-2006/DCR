@@ -1,7 +1,0 @@
-{
- "signal": "h4c_linear",
- "split": "data/processed/step1_h4c_s1.parquet",
- "source": "runs/d2v_e1_e3/h4c/a20d/linear/s1/signals.parquet",
- "n_d_test": 1362,
- "n_d_val": 1534
-}

@@ -40,7 +40,7 @@ def load_win(path):
 def pair_arrays(q):
     loss = q["loss"].to_numpy(np.float64)
     ci = q["ci"].to_numpy(np.int64)
-    ia, ib, yy, dy, ww = [], [], [], [], []
+    ia, ib, yy, dy, ww, pn = [], [], [], [], [], []
     for g in q.groupby("player_id", sort=False).indices.values():
         g = np.asarray(g)
         n = len(g)
@@ -53,11 +53,13 @@ def pair_arrays(q):
                           np.where(loss[gi] > loss[gj], 0.0, 0.5)))
         dy.append(loss[gj] - loss[gi])
         ww.append(np.full(len(ii), 2.0 / (n - 1)))
+        pn.append(np.full(len(ii), float(n)))
     return (torch.from_numpy(np.concatenate(ia)),
             torch.from_numpy(np.concatenate(ib)),
             torch.from_numpy(np.concatenate(yy).astype(np.float32)),
             torch.from_numpy(np.concatenate(dy).astype(np.float32)),
-            torch.from_numpy(np.concatenate(ww).astype(np.float32)))
+            torch.from_numpy(np.concatenate(ww).astype(np.float32)),
+            torch.from_numpy(np.concatenate(pn).astype(np.float32)))
 
 
 def chart_scores(head, u, p, win_chart, power, nc, scale: float | None = None):
@@ -128,6 +130,20 @@ def main():
     ap.add_argument("--eval-every", type=int, default=10)
     ap.add_argument("--patience", type=int, default=80)
     ap.add_argument("--threads", type=int, default=16)
+    ap.add_argument("--seed", type=int, default=0,
+                    help="torch RNG seed (ChartHead init in random mode, dropout)")
+    ap.add_argument("--feature-dim", type=int, default=0,
+                    help="override ChartHead input dim (0 = cfg model dim; use 1024 "
+                         "for the fused 16 s + 60 s bin features)")
+    ap.add_argument("--pair-weighting", choices=["pair", "record", "macro"], default="pair",
+                    help="BT loss weighting over within-player pairs: pair (default, "
+                         "unweighted), record (each player contributes one record, "
+                         "w=2/(n-1)), macro (w=1/C(n,2), player-macro)")
+    ap.add_argument("--pair-weight-gamma", type=float, default=None,
+                    help="continuous family w = (n-1)^gamma per pair: 0 = pair, "
+                         "-1 = record; overrides --pair-weighting when set")
+    ap.add_argument("--init", choices=["ckpt", "random"], default="ckpt",
+                    help="initialise ChartHead from the checkpoint head (default) or fresh")
     ap.add_argument("--out-dir", type=Path, required=True)
     args = ap.parse_args()
     powers = [float(x) for x in args.powers.split(",") if x.strip()]
@@ -138,8 +154,8 @@ def main():
 
     ck = torch.load(args.ckpt, map_location="cpu", weights_only=False)
     ck_args = ck.get("args") or {}
-    dim = int(ck["cfg"]["model"]["dim"])
-    init_state = ck["head"]
+    dim = int(args.feature_dim) if args.feature_dim else int(ck["cfg"]["model"]["dim"])
+    init_state = ck["head"] if args.init == "ckpt" else None
     del ck
 
     sp = pd.read_parquet(args.split_table)
@@ -151,19 +167,20 @@ def main():
         pos = {int(c): i for i, c in enumerate(ids)}
         q = q[q.beatmap_id.isin(pos)].copy()
         q["ci"] = np.array([pos[int(x)] for x in q.beatmap_id], dtype=np.int64)
-        ia, ib, y, dy, ww = pair_arrays(q)
+        ia, ib, y, dy, ww, pn = pair_arrays(q)
         data[split] = dict(u=u, p=p, win_chart=win_chart, ids=ids, nc=len(ids),
-                           ia=ia, ib=ib, y=y, dy=dy, ww=ww)
+                           ia=ia, ib=ib, y=y, dy=dy, ww=ww, pn=pn)
         print(f"[fit] {split} charts={len(ids)} windows={len(u)} pairs={len(y)}",
               flush=True)
 
     tr = data["train"]
     rows = []
     for power in powers:
-        torch.manual_seed(0)
+        torch.manual_seed(args.seed)
         head = ChartHead(dim, int(ck_args.get("hid", 256)),
                          float(ck_args.get("dropout", 0.1)))
-        head.load_state_dict(init_state, strict=True)
+        if args.init == "ckpt":
+            head.load_state_dict(init_state, strict=True)
         scale0 = None
         lr = args.lr
         if power > 1.0 and args.legacy_power_training:
@@ -181,7 +198,19 @@ def main():
             d = chart_scores(head, tr["u"], tr["p"], tr["win_chart"], power, tr["nc"], scale0)
             z = d[tr["ib"]] - d[tr["ia"]]
             if args.loss == "bt":
-                loss = F.binary_cross_entropy_with_logits(z, tr["y"])
+                if args.pair_weight_gamma is not None:
+                    wloss = (tr["pn"] - 1.0).pow(float(args.pair_weight_gamma))
+                    bce = F.binary_cross_entropy_with_logits(z, tr["y"], reduction="none")
+                    loss = (wloss * bce).sum() / wloss.sum().clamp_min(1e-12)
+                elif args.pair_weighting == "pair":
+                    loss = F.binary_cross_entropy_with_logits(z, tr["y"])
+                else:
+                    if args.pair_weighting == "record":
+                        wloss = 2.0 / (tr["pn"] - 1.0)
+                    else:
+                        wloss = 1.0 / (tr["pn"] * (tr["pn"] - 1.0) / 2.0)
+                    bce = F.binary_cross_entropy_with_logits(z, tr["y"], reduction="none")
+                    loss = (wloss * bce).sum() / wloss.sum().clamp_min(1e-12)
             else:
                 r = tr["dy"] - args.beta * z
                 loss = (r * r).mean()
@@ -226,7 +255,9 @@ def main():
                          data["test"]["y"], data["test"]["ww"], best["beta"])
         torch.save({"head": head.state_dict(), "power": power, "legacy_scale": scale0},
                    args.out_dir / f"head_p{power:g}.pt")
-        rows.append({"power": power, "lr": lr, "train_pairs": len(tr["y"]),
+        rows.append({"power": power, "lr": lr, "seed": args.seed,
+                     "init": args.init, "pair_weighting": args.pair_weighting,
+                     "train_pairs": len(tr["y"]),
                      "best_step": best_step, "best_val": best, "test": mt,
                      "history": history})
         print(f"[fit] DONE p={power:g} best_val={best['record']:.6f} "

@@ -1,0 +1,118 @@
+\section{Other weighting schemes}
+\label{app:weighting}
+
+Pair weighting treats each comparison equally. Segment weighting averages losses within a player segment before averaging over segments. Chart weighting averages the incident pair losses per chart before averaging over charts. Pair- and segment-weighted NLL each use a scale fitted on validation with the corresponding weights. Chart weighting reuses the record-weighted scale.
+
+\begin{minipage}{\textwidth}
+\centering
+\captionof{table}{Alternative NLL weightings on the same fixed-180 test comparisons. The frozen and fine-tuned rows use the base scores from Table~\ref{tab:ablation}.}
+\label{tab:weighting}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Pair NLL & Segment NLL & Chart NLL \\
+\midrule
+Sunny & 0.5834 & 0.5987 & 0.6307 \\
+MinaCalc (MSD) & 0.6201 & 0.6268 & 0.6504 \\
+osu! star rating & 0.6413 & 0.6489 & 0.6611 \\
+CM3P+metadata & 0.6320 & 0.6375 & 0.6422 \\
+CM3P+metadata+ratings & 0.5671 & 0.5775 & 0.6081 \\
+DCR+metadata & 0.5213 & 0.5338 & 0.5633 \\
+DCR+metadata+ratings & 0.5145 & 0.5239 & 0.5603 \\
+\midrule
+Frozen SSL, 16 s & 0.5526 & 0.5656 & 0.5868 \\
+Frozen SSL, 60 s & 0.5518 & 0.5678 & 0.5885 \\
+Frozen SSL, pooled & 0.5460 & 0.5601 & 0.5834 \\
+Fine-tuned, 16 s & 0.5324 & 0.5427 & 0.5728 \\
+Fine-tuned, 60 s & 0.5304 & 0.5492 & 0.5685 \\
+Fine-tuned, pooled & 0.5242 & 0.5383 & 0.5647 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par
+
+\section{Readout seed variation}
+\label{app:readout}
+
+The seed sweeps keep the encoder fixed and vary only the randomly initialised window readout. Table~\ref{tab:seed} gives the spread of individual heads before averaging.
+
+\begin{minipage}{\textwidth}
+\centering
+\captionof{table}{Single-head record NLL, mean $\pm$ standard deviation across readout seeds using the fine-tuned encoders from Table~\ref{tab:ablation}.}
+\label{tab:seed}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Window & Heads & Base score & Metadata + ratings \\
+\midrule
+16 s & 5 & $0.5338\pm0.0009$ & $0.5211\pm0.0006$ \\
+60 s & 10 & $0.5360\pm0.0009$ & $0.5214\pm0.0005$ \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par
+
+\section{Pretraining-objective pilot}
+\label{app:pretrain}
+
+Two matched pretraining arms share the starting backbone, data, masking schedule and downstream training recipe. Both mask raw frames and then the corresponding feature spans to prevent neighbouring convolution features from exposing the targets. Reconstruction predicts frame values and the teacher arm predicts contextual representations. The legacy recipe used in the main DCR model uses feature-only masking.
+
+\begin{minipage}{\textwidth}
+\centering
+\captionof{table}{Record NLL on a H4c validation evaluation subset using a separate calibration subset and one seed. The fine-tuning budgets count sampled pair views.}
+\label{tab:pretrain}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Encoder initialisation & Frozen linear probe & 300k views & 1M views \\
+\midrule
+Random & 0.6258 & --- & --- \\
+Masked-input reconstruction & 0.6080 & 0.5983 & 0.5884 \\
+Masked teacher representation & 0.6060 & 0.5941 & 0.5874 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par
+
+The teacher target improves over reconstruction by 0.0043 NLL at 300k views (paired account-bootstrap 95\% CI $[-0.0061,-0.0024]$). At 1M the difference is $-0.0010$, with an interval reaching slightly above zero. Both arms draw from the same supervision pool, so the budget varies training exposures. This pilot evaluates pretraining targets on a separate protocol from the fixed-180 fine-tuning ablation.
+
+\section{Overlap with community Dan grades}
+\label{app:dan}
+
+\begin{minipage}{\textwidth}
+\centering
+\captionof{table}{Chart-level Spearman correlations on the 39 normal-speed overlap charts. The per-chart Bradley--Terry scores are fitted on comparisons from the overlap itself.}
+\label{tab:overlap}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Signal & Sunny & Dan & Per-chart BT & Mean loss \\
+\midrule
+Sunny & 1 & 0.948 & 0.904 & 0.865 \\
+Dan & 0.948 & 1 & 0.909 & 0.845 \\
+Per-chart BT & 0.904 & 0.909 & 1 & 0.944 \\
+Mean loss & 0.865 & 0.845 & 0.944 & 1 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par
+
+\section{Dual-scale checks}
+\label{app:scale}
+
+\begin{minipage}{\textwidth}
+\centering
+\captionof{table}{Selected record-NLL differences with metadata and ratings. Intervals use a paired player-cluster bootstrap on fixed test predictions. Lower differences favour the first model.}
+\label{tab:scale_checks}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Comparison (first minus second) & Difference & 95\% CI \\
+\midrule
+Fine-tuned 60 s $-$ fine-tuned 16 s & $+0.00017$ & $[-0.00123,+0.00164]$ \\
+Frozen pooled $-$ frozen 16 s & $-0.00495$ & $[-0.00563,-0.00429]$ \\
+Frozen pooled $-$ frozen 60 s & $-0.00263$ & $[-0.00321,-0.00198]$ \\
+Fine-tuned pooled $-$ fine-tuned 16 s & $-0.00531$ & $[-0.00619,-0.00444]$ \\
+Fine-tuned pooled $-$ fine-tuned 60 s & $-0.00548$ & $[-0.00620,-0.00485]$ \\
+Fine-tuned pooled $-$ frozen pooled & $-0.01584$ & $[-0.01732,-0.01434]$ \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par
+
+At the budget used in Table~\ref{tab:ablation}, the 60 s pipeline costs an estimated 1.01 EFLOPs across pretraining, fine-tuning and feature extraction, about 5.5 times the comparable 16 s pipeline. In a separate warm-start reference, fitting one Bradley--Terry score per target chart and cross-fitting over accounts yields record NLL 0.4913 on pairs whose charts are covered by the fitting fold.

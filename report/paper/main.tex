@@ -1,0 +1,105 @@
+% !TEX program = pdflatex
+% =====================================================================
+%  Course report, LaTeX edition (merged project).
+%  Layout: A4, 2.54 cm margins, Times 11 pt, 1.15 line spacing, 6 pt after.
+%  Build:  latexmk -pdf main.tex   (or Ctrl+Alt+B in VS Code)
+%  The build also copies main.pdf to ../../Report.pdf via the Makefile.
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- page geometry: A4, 2.54 cm on every side ----------
+\usepackage[a4paper,margin=2.54cm]{geometry}
+
+% ---------- math (amsmath/amssymb before newtxmath) ----------
+\usepackage{amsmath,amssymb}
+
+% ---------- Times (newtx: text + math, Type 1, embedded) ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+
+% ---------- body spacing: 1.15 line spacing, 6 pt after ----------
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{1.5em}
+
+% ---------- headings: 14 pt / 11.5 pt ----------
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\fontsize{14}{17}\selectfont\bfseries}{\thesection.}{0.6em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titleformat{\subsection}{\normalfont\fontsize{11.5}{14}\selectfont\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% ---------- tables, figures, captions ----------
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{float}   % [H] = place tables exactly where they are written
+\usepackage{caption}
+\DeclareCaptionFont{nine}{\fontsize{9}{11}\selectfont}
+\captionsetup{font=nine,labelfont=bf,labelsep=period,skip=4pt}
+\graphicspath{{figures/}}
+\renewcommand{\arraystretch}{1.08}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% ---------- lists ----------
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=2pt,parsep=0pt}
+
+% ---------- citations: numeric, IEEE style ----------
+\usepackage[numbers,sort&compress]{natbib}
+\bibliographystyle{IEEEtran}
+\renewcommand{\bibfont}{\raggedright}
+
+% ---------- figures (TikZ pipeline) ----------
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+
+% ---------- links ----------
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\pagestyle{plain}
+
+% =====================================================================
+%  Title block.
+% =====================================================================
+\title{Players' Behavior Defines Difficulty: Learning 4K Mania\\ Chart Difficulty from Within-Player Rankings}
+\author{Wenhao CHU (50025373) \\ Xiangqian WANG (50027709)}
+\date{December 2026}
+
+\makeatletter
+\renewcommand{\maketitle}{%
+  \begin{center}
+    {\fontsize{18}{22}\selectfont\bfseries\@title\par}\vspace{0.8em}
+    {\large\bfseries Group 42\par}\vspace{0.4em}
+    {\normalsize\@author\par}\vspace{0.3em}
+    {\normalsize\@date\par}
+  \end{center}
+  \vspace{0.6em}%
+}
+\makeatother
+
+\begin{document}
+
+\maketitle
+
+\noindent\textbf{Abstract.} We study whether chart content can predict which of two osu!mania 4K charts a player performs better on when both the player and the charts are unseen during training. DCR uses data2vec to pretrain chart encoders, adapts them to comparisons of the same player's best visible accuracy, and pools chart scores from 16- and 60-second windows. On 1,357 held-out charts and 838,959 comparisons, DCR with three chart metadata features achieves a record-weighted negative log-likelihood of 0.5232, a weighted Spearman correlation of 0.6527, and a direction accuracy of 74.59\%, compared with 0.5863, 0.6083, and 73.20\% for Sunny. With matched readouts, behaviour fine-tuning improves prediction at both scales. Using 60-second windows alone yields no clear improvement on the primary metric, while combining both scales improves on either single-scale model.
+
+\noindent\textbf{Keywords:} rhythm game; difficulty estimation; Bradley--Terry; behaviour supervision; self-supervised learning
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_problem_formulation}
+\input{sections/04_methodology}
+\input{sections/05_experiments}
+\input{sections/06_conclusion}
+\input{sections/07_disclosures}
+\input{sections/08_bibliography}
+
+\appendix
+\input{sections/09_appendix}
+
+\end{document}

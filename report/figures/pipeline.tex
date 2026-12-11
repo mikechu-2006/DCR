@@ -1,0 +1,22 @@
+\begin{tikzpicture}[
+  block/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+                inner sep=4pt, text width=5.5cm, minimum height=9mm},
+  heading/.style={font=\small\bfseries},
+  arrow/.style={-{Latex[length=1.5mm]}, semithick},
+  node distance=3.5mm
+]
+\node[heading] (train) {Training at each window length};
+\node[heading, right=2.8cm of train] (infer) {Scoring a new chart};
+\node[block, below=of train] (ssl) {1. Pretrain on chart windows\\Predict masked EMA teacher features};
+\node[block, below=of ssl] (ft) {2. Fine-tune the top four layers\\Player pairs and auxiliary target};
+\node[block, below=of ft] (readout) {3. Freeze encoder, fit five window heads\\Bradley--Terry loss on player pairs};
+\node[block, below=of infer] (chart) {Rasterise chart at 100 Hz\\Split into 16 s and 60 s windows};
+\node[block, below=of chart] (windows) {Encode and score windows at each scale\\Obtain chart scores $D_{16}$ and $D_{60}$};
+\node[block, below=of windows] (score) {Normalise and pool the two scores\\Obtain $D_{\mathrm{pool}}$};
+\node[block, below=of score] (ext) {Add OD, log duration and log note count\\Fit the score weights on validation};
+\draw[arrow] (ssl) -- (ft);
+\draw[arrow] (ft) -- (readout);
+\draw[arrow] (chart) -- (windows);
+\draw[arrow] (windows) -- (score);
+\draw[arrow] (score) -- (ext);
+\end{tikzpicture}

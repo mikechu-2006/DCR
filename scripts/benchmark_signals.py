@@ -15,7 +15,6 @@ scale as the training features.
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import math
 import shutil
@@ -26,16 +25,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import step0h_minacalc_msd as step0
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def load_step0h():
-    path = ROOT / "legacy/scripts/step0h_minacalc_msd.py"
-    spec = importlib.util.spec_from_file_location("step0h", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def run_sunny(manifest: pd.DataFrame, extracted: Path, out_jsonl: Path) -> pd.DataFrame:
@@ -88,7 +80,6 @@ def main(argv=None) -> int:
         raise SystemExit("sunny output has no row_id")
 
     print(f"[msd] {len(manifest)} charts", flush=True)
-    step0 = load_step0h()
     backend = step0.LibBackend(str(ROOT / args.lib), 1.0, 0.93)
     print(f"[msd] backend={backend.name} version={backend.version}", flush=True)
 

@@ -60,6 +60,9 @@ def parse_args(argv=None):
     ap.add_argument("--log-every", type=int, default=None)
     ap.add_argument("--save-every", type=int, default=None,
                     help="override train.save_every; 0 keeps only last.pt")
+    ap.add_argument("--no-save-optimizer", action="store_true",
+                    help="omit optimizer state from periodic step_*.pt checkpoints "
+                         "(last.pt keeps it for resume)")
     ap.add_argument("--index-cache", default=None, help="path to chart_index JSON")
     ap.add_argument("--no-index-cache", action="store_true",
                     help="scan .osu files instead of using the persistent index")
@@ -511,7 +514,8 @@ def main(argv=None) -> int:
                 running = 0.0
                 running_n = 0
             if save_every > 0 and step > 0 and step % save_every == 0:
-                save_ckpt(out_dir / "checkpoints" / f"step_{step:07d}.pt", model, opt, ema, step, cfg)
+                save_ckpt(out_dir / "checkpoints" / f"step_{step:07d}.pt", model, opt, ema,
+                          step, cfg, save_optimizer=not args.no_save_optimizer)
             step += 1
             if args.max_steps and step >= args.max_steps:
                 break
@@ -524,9 +528,11 @@ def main(argv=None) -> int:
     return 0
 
 
-def save_ckpt(path: Path, model, opt, ema, step: int, cfg: dict) -> None:
+def save_ckpt(path: Path, model, opt, ema, step: int, cfg: dict,
+              save_optimizer: bool = True) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(),
+    torch.save({"model": model.state_dict(),
+                "optimizer": opt.state_dict() if save_optimizer else None,
                 "ema": ema.state_dict(), "step": step, "cfg": cfg}, path)
 
 

@@ -1,10 +1,8 @@
 # ==============================================================================
 # DenseConstantRegressor — .gitignore
 # ==============================================================================
-# 本仓库只收录「代码 + 文档 + 图 + 日志」。
-# 原始 dump 与全部中间产物（约 14 GB）一律不入库，见 README「数据获取」一节。
-# This repository tracks code, docs, figures and run logs ONLY.
-# Raw dumps and every intermediate artifact (~14 GB) are excluded on purpose.
+# Raw dumps, feature caches and model checkpoints are local artifacts.
+# results/report/ contains the compact chart scores and ordinal evaluation records.
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -38,6 +36,7 @@ data/**
 #   的**测试夹具**，不是数据产物。没有它，远程机器就必须先下 615 MB 的 244K 表才能回答
 #   "no-audio 的行能不能和已发布的行混用"。见 docs/cm3p_remote_runbook.md。
 !manifests/cm3p_probe_1k.npz
+!legacy/pre-report/manifests/cm3p_probe_1k.npz
 
 # vendor/ 里那个 wheel 是**故意入库**的：HPC 集群连不上 GitHub，而 PyPI 上的 "slider"
 # 是另一个项目。见 vendor/README.md。只有运行时解包出来的目录要排除。
@@ -225,3 +224,12 @@ Poster (Copy).*
 
 # 逐 core 的原始曲线（每份 30–150 MB，可重算）；同目录的 d_sunny*.json 汇总仍在库里
 results/d2v_e1_e3/h4c/a20d/history_core_scores/*/sunny_*.jsonl
+legacy/pre-report/results/d2v_e1_e3/h4c/a20d/history_core_scores/*/sunny_*.jsonl
+
+# Release tree. Historical experiments live on dev and in the local archive.
+/legacy/*
+!/legacy/README.md
+/runs/
+/logs/
+/results/*
+!/results/report/

@@ -1,0 +1,49 @@
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Overview}
+
+DCR learns chart encoders at two window lengths, scores each window with a behaviour-trained readout and pools the two estimates into one difficulty score (Fig.~\ref{fig:pipeline}). DCR+metadata combines this score with three chart attributes available at inference.
+
+\begin{figure}[!htbp]
+\centering
+\input{figures/pipeline}
+\caption{Each window length has its own encoder and readout. The chart-level scores from the two branches are pooled before adding metadata. The frozen-encoder control follows the same workflow with Stage 2 omitted.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Chart encoder}
+
+Each \texttt{.osu} chart is rasterised at 100 Hz into 20 channels. Twelve channels encode onsets, hold states and releases in the four columns. The other eight encode BPM, sine and cosine beat and bar phase, scroll-velocity level and changes, and the kiai indicator. We soften the onset signal with a Gaussian kernel of width $\sigma=8$ ms. A three-layer 1-D convolution maps the input to 512-dimensional vectors at 50 Hz, followed by a 12-layer, eight-head Transformer. We average the valid encoded frames and $\ell_2$-normalise the result to obtain a window vector $u_w$.
+
+We use 16-second and 60-second windows, yielding 800 and 3,000 vectors per full window. Short windows let the readout score finer chart segments, while long windows place more widely separated events in the same attention context. We train a separate encoder at each length to test whether the resulting predictions are complementary.
+
+\subsection{Pretraining and behaviour fine-tuning}
+
+In Stage 1 we pretrain each encoder on charts using data2vec \cite{baevski2022data2vec}, excluding the test chart families. The student sees 10-frame spans (200 ms) masked after the convolutional stem. An exponential-moving-average teacher sees the full window. The student predicts the mean of the teacher's top six layers after per-layer normalisation, using Smooth-L1 loss at the masked positions.
+
+In Stage 2 we initialise from the corresponding pretrained checkpoint and fine-tune the top four Transformer layers and the training heads. We sample four windows per chart and pool their vectors with note-onset weights. The main loss uses within-player comparisons. An auxiliary head predicts a per-chart target derived from a matrix-factorisation model fitted on the training scores. We train each branch for about 300,000 sampled pair views and use the endpoints for the matched ablation. The main system uses the validation-selected 60 s checkpoint.
+
+\subsection{Frozen encoders and matched window readouts}
+
+In Stage 3 we freeze each encoder and fit five independently initialised ChartHeads per branch on 9,147,289 training comparisons, weighted equally in training. Each head uses layer normalisation and a two-layer MLP with hidden width 256 and dropout 0.1. For a given head let $s_w=\max(0,\mathrm{ChartHead}(u_w))$ be its window score and $n_w$ the window's onset count. The chart score from that head is
+\begin{equation}
+\left(\frac{\sum_w n_w s_w^2}{\sum_w n_w}\right)^{1/2}.
+\label{eq:pool}
+\end{equation}
+Note weights give more influence to windows with more playable notes. The quadratic mean gives larger window scores more influence than the arithmetic mean.
+
+Each head uses full-batch Adam for up to 300 updates (learning rate $10^{-3}$, weight decay $10^{-4}$), with checkpoints selected by validation NLL. Training uses the first 24 nonoverlapping windows for 16 s or seven for 60 s. Validation and test use all windows. The per-branch chart score $D_a$ is the mean of the five heads' chart scores for window length $a$. To measure the effect of Stage 2, we also fit the same readout on each encoder frozen immediately after Stage 1, matching head seeds and training settings.
+
+\subsection{Dual-scale pooling and chart metadata}
+
+For each branch $a\in\{16,60\}$, let $c_a$ be its mean score on the validation charts. We divide by $c_a$ to align the branch scales, then use the same note-weighted quadratic mean to combine their scores:
+\begin{equation}
+D_{\mathrm{pool}} =
+\left(\frac{N_{16}(D_{16}/c_{16})^2+N_{60}(D_{60}/c_{60})^2}
+{N_{16}+N_{60}}\right)^{1/2}.
+\label{eq:scale_pool}
+\end{equation}
+Here $N_a$ counts the note onsets covered by branch $a$. The two branches cover the same onsets at evaluation, so their normalised scores have equal weight inside the mean.
+
+DCR+metadata fits a linear Bradley--Terry score on $D_{\mathrm{pool}}$, overall difficulty (OD), log playable duration, and $\log(1+n_{\mathrm{notes}})$. DCR+metadata+ratings adds the Sunny and MinaCalc scores to those inputs. Both stacks use validation feature standardisation and an $\ell_2$ penalty of $10^{-3}$. Their weights and probability scales are fixed before test scoring.

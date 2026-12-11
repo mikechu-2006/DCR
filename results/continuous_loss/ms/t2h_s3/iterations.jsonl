@@ -1,7 +1,0 @@
-{"outer": 0, "loss": 0.3031415973939537, "changed": 574042, "arm": "t2h"}
-{"outer": 1, "loss": 0.2999503664720968, "changed": 315997, "arm": "t2h"}
-{"outer": 2, "loss": 0.29935330167050034, "changed": 182296, "arm": "t2h"}
-{"outer": 3, "loss": 0.2991335768499385, "changed": 134525, "arm": "t2h"}
-{"outer": 4, "loss": 0.2990921070590778, "changed": 135691, "arm": "t2h"}
-{"outer": 5, "loss": 0.299124657289171, "changed": 74630, "arm": "t2h"}
-{"polish": 0.29884477251972563, "nit": 20, "arm": "t2h"}

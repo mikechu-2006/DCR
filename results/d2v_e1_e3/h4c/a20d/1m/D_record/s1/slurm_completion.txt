@@ -1,2 +1,0 @@
-JobID|Partition|State|ExitCode|Elapsed|Start|End
-14159242|i64m1tga800ue|COMPLETED|0:0|02:34:03|2026-11-27T13:31:59|2026-11-27T16:06:02

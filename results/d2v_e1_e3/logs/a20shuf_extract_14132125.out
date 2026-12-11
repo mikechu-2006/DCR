@@ -1,8 +1,0 @@
-[extract] config loaded from checkpoint cfg: in_channels=20
-[index] stale cache; rebuilding
-[index] 2000/5462 (32s)
-[index] 4000/5462 (66s)
-[index] built 5462 charts (0 bad) in 89.7s -> data2vec_main/cache/chart_index_100.json
-[extract] channels=20 groups=('base', 'release', 'tempo', 'sv', 'kiai')
-[extract] wrote 5462 charts -> data/processed/chart_content_d2v_a20shuf-mclean.parquet
-[06:16:48] A20SHUF_EXTRACT_DONE

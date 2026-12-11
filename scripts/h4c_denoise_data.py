@@ -154,6 +154,7 @@ def fit_repeats(df, reps, rng):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--split-only', action='store_true', help='Write the report cohort without repeat targets')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     root = Path('data/processed')
@@ -165,6 +166,9 @@ def main():
     pretrain = np.loadtxt('data2vec_main/splits/h4c/pretrain_ids.txt', dtype=int)
     fixed = h4c(fixed, base, meta, heldout, pretrain)
     print(fixed.split.value_counts().to_dict(), flush=True)
+    if args.split_only:
+        fixed.to_parquet(args.out / 'split.parquet', index=False)
+        return
     raw = recreate_rows(fixed, root / 'step0_full.parquet')
     counts = np.bincount(raw.cell, minlength=len(fixed))
     starts = np.r_[0, np.cumsum(counts[:-1])]

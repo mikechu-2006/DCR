@@ -1,8 +1,0 @@
-OMP: Warning #179: Function Can't set size of SHM failed:
-[suite] calibration=test rows=136,670 test=test rows=136,670
-[suite] calibration comparisons used: 3,517,875 (players 6,334)
-[suite] wrote results/unified/full_p4_s1/validate_insample_arms.json
-  A                        pair=0.58435 record=0.58925 macro=0.60171 lw_rho=0.5380
-  C                        pair=0.56990 record=0.57382 macro=0.58234 lw_rho=0.5779
-  D                        pair=0.56775 record=0.57205 macro=0.58407 lw_rho=0.5718
-  Linear                   pair=0.57837 record=0.58484 macro=0.60209 lw_rho=0.5407

@@ -1,5 +1,14 @@
 runs/
-splits/
+splits/*
+!splits/h4c/
+splits/h4c/*
+!splits/h4c/pretrain_ids.txt
+!splits/holdout/
+splits/holdout/*
+!splits/holdout/eval_ids.txt
+!splits/mapset_holdout/
+splits/mapset_holdout/*
+!splits/mapset_holdout/pretrain_ids.txt
 cache/
 __pycache__/
 *.pyc

@@ -1,0 +1,95 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Data and splits}
+
+We construct fixed-180 from public osu! score snapshots \cite{ppyData}. We deduplicate plays across snapshots and keep normal-speed 4K plays under Classic scoring. Each account must have at least 20 retained plays before segment-level filtering. We anchor nonoverlapping 180-day segments to each account's first retained score, limiting the time span of a comparison. We require two or more visible scores per segment and chart to reduce reliance on one recorded attempt. We restrict best visible ACC to $(90\%,99.5\%]$ to focus the target on comparable, non-ceiling performances. The number of visible attempts can still vary across charts.
+
+The split contains 406,798 training records, 39,367 validation records and 102,782 test records. Training and validation use different charts and may share accounts. Test holds out both accounts and entire beatmap sets. The test beatmap sets are also excluded from the DCR pretraining pool. All main methods use the same 1,357 test charts and 838,959 within-segment comparisons from 16,080 player segments.
+
+\subsection{Baselines and evaluation protocol}
+
+The rule-based baselines are Sunny, MinaCalc's overall MSD score and the osu! star rating. For the learned baseline we train a residual MLP readout on frozen 512-dimensional CM3P features using two million sampled training pairs and average five head seeds. CM3P and DCR use the same features in the metadata and metadata-plus-ratings configurations. This is a comparison of complete systems. We use an external CM3P checkpoint, so the chart-family exclusion during pretraining applies to DCR.
+
+We fit the stack weights and each model's positive probability scale $\beta$ on validation. The primary test metric is record-weighted pair NLL. Each record in a comparable segment receives equal weight in evaluation, and each pair receives equal weight when fitting the DCR readout. We also report record-weighted direction accuracy and chart-count-weighted within-player Spearman $\rho_{\mathrm{lw}}$. Appendix~\ref{app:weighting} reports alternative evaluation weights.
+
+\subsection{Main results}
+
+\begin{minipage}{\textwidth}
+\centering
+\captionof{table}{Cold-start performance on fixed-180. DCR+metadata is the main configuration. Ratings are the Sunny and MinaCalc scores.}
+\label{tab:main}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Record NLL $\downarrow$ & $\rho_{\mathrm{lw}}$ $\uparrow$ & Direction accuracy $\uparrow$ \\
+\midrule
+Sunny & 0.5863 & 0.6083 & 73.20\% \\
+MinaCalc (MSD) & 0.6204 & 0.5015 & 68.37\% \\
+osu! star rating & 0.6431 & 0.3930 & 64.29\% \\
+CM3P+metadata & 0.6339 & 0.4148 & 64.98\% \\
+CM3P+metadata+ratings & 0.5680 & 0.5871 & 71.92\% \\
+\textbf{DCR+metadata} & \textbf{0.5232} & \textbf{0.6527} & \textbf{74.59\%} \\
+DCR+metadata+ratings & 0.5147 & 0.6647 & 75.23\% \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+With the same metadata, DCR outperforms CM3P. Compared with Sunny, DCR+metadata lowers record NLL from 0.5863 to 0.5232 and raises direction accuracy by 1.39 percentage points. Adding both Sunny and MinaCalc to the DCR stack and refitting it lowers NLL by another 0.0084.
+
+\subsection{Calibration of the comparisons}
+
+\begin{minipage}{\textwidth}
+\centering
+\includegraphics[width=0.57\textwidth]{figures/calibration.pdf}
+\captionof{figure}{Reliability on held-out comparisons for Sunny and the base scores of 16 s DCR (labelled DCR) and CM3P. Each bin shows the record-weighted mean predicted probability and observed fraction of higher ACC, with observed ties contributing one half. The diagonal marks agreement between prediction and frequency.}
+\label{fig:calibration}
+\end{minipage}
+
+Sunny can rank charts well. Its score gaps were designed for a difficulty scale, with no requirement that they represent the log-odds of higher player accuracy. Equation~\eqref{eq:bt} makes the predicted log-odds proportional to the score gap. Validation scaling with a positive $\beta$ adjusts the strength of the predicted preference while preserving pair directions and chart ranks. A single slope can align score units and leaves nonlinear relationships between the gap and behavioural log-odds unmodelled.
+
+In Fig.~\ref{fig:calibration}, one Sunny bin has mean prediction 0.338 and observed fraction 0.172. A DCR-16s bin with similar mean prediction 0.342 has observed fraction 0.289. Bins are formed independently for each model. Across the full test set, base DCR-16s improves on Sunny by 0.053 in NLL and 0.75 percentage points in direction accuracy. The reliability curve suggests that calibration contributes alongside the modest ordering gain. Their individual contributions to the NLL difference remain undetermined.
+
+\subsection{Behaviour fine-tuning and window scale}
+
+\begin{minipage}{\textwidth}
+\centering
+\captionof{table}{Effects of behaviour fine-tuning and window scale on the same test comparisons. Both encoder states use five matched readouts per scale. Panel A compares the base scores and the scores augmented with chart metadata and ratings. Panel B adds chart metadata alone.}
+\label{tab:ablation}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\multicolumn{8}{@{}l}{\textbf{A. Matched readouts before and after fine-tuning}} \\
+\addlinespace[2pt]
+ & & \multicolumn{3}{c}{Base score} & \multicolumn{3}{c@{}}{Metadata + ratings} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Encoder & Windows & NLL & $\rho_{\mathrm{lw}}$ & Accuracy & NLL & $\rho_{\mathrm{lw}}$ & Accuracy \\
+\midrule
+Frozen SSL & 16 s & 0.5560 & 0.6038 & 72.36\% & 0.5363 & 0.6330 & 73.77\% \\
+ & 60 s & 0.5559 & 0.5956 & 71.87\% & 0.5340 & 0.6343 & 73.74\% \\
+ & 16 s + 60 s & 0.5494 & 0.6108 & 72.61\% & 0.5314 & 0.6389 & 74.07\% \\
+\addlinespace[2pt]
+Fine-tuned & 16 s & 0.5333 & 0.6366 & 73.95\% & 0.5208 & 0.6512 & 74.76\% \\
+ & 60 s & 0.5354 & 0.6443 & 74.07\% & 0.5210 & 0.6594 & 74.91\% \\
+ & 16 s + 60 s & 0.5267 & 0.6525 & 74.57\% & 0.5155 & 0.6626 & 75.11\% \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\multicolumn{4}{@{}l}{\textbf{B. Fine-tuned models with chart metadata}} \\
+\midrule
+Windows & Record NLL & $\rho_{\mathrm{lw}}$ & Direction accuracy \\
+\midrule
+16 s & 0.5304 & 0.6380 & 74.10\% \\
+60 s & 0.5331 & 0.6433 & 74.08\% \\
+16 s + 60 s & 0.5240 & 0.6541 & 74.69\% \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\paragraph{Behaviour fine-tuning.} Table~\ref{tab:ablation} shows that the base frozen models already improve on Sunny's NLL but have lower direction accuracy. Fine-tuning improves both measures at each scale, with the pooled base score moving from 0.5494 to 0.5267 NLL and from 72.61\% to 74.57\% direction accuracy. With metadata and ratings, the pooled NLL improvement is 0.0158 (paired player-cluster 95\% CI $[0.0143,0.0173]$). This measures the effect of the fine-tuning procedure, including its auxiliary target, under a matched readout protocol.
+
+\paragraph{Window scale.} With metadata and ratings, the two fine-tuned windows have similar record NLL (0.5208 for 16 s and 0.5210 for 60 s, with a paired 95\% CI of $[-0.00123,0.00164]$ for the difference). Pooling improves the base score both before and after fine-tuning, by about 0.0065 and 0.0066 NLL relative to the respective best single-scale model. Panel B shows the same ordering with chart metadata. This provides evidence that the two scores are complementary on this split. Appendix~\ref{app:scale} gives the comparison intervals and compute estimates.

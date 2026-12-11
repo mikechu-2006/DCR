@@ -1,9 +1,0 @@
-{
- "views_300000": {
-  "path": "runs/d2v_e1_e3/h4c/fixed180_a995/train/D/s1/views_300000.pt",
-  "step": 7198,
-  "pair_views": 300026,
-  "val_nll": null,
-  "sha256": "c582c25d99534e3dc2ebcb744d0be1c81e31aeea6ab8e9434e07217829b807f8"
- }
-}

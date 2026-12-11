@@ -1,0 +1,27 @@
+\section{Related Work}
+
+Rhythm-game difficulty can refer to a rating assigned to a chart or to a prediction about player performance. The osu! star rating, Sunny and MinaCalc compute scores from chart features or pattern-based skill demands \cite{osuSR,sunny,minacalc}. Community Dan grades provide an ordinal reference, and the VSRG Dan benchmark evaluates agreement with that reference \cite{dan,vsrgBenchmark}. Franks et al. apply a convolution and Transformer to StepMania note events and train an ordinal difficulty predictor on existing author-assigned grades \cite{franks2023stepmania}. Their separate player comparison study evaluates the learned rankings. Our target is a comparison derived from two recorded performances by the same player segment.
+
+Content pretraining offers another way to represent charts. CM3P aligns beatmap and metadata representations and supports masked chart-token prediction \cite{cm3p}. MusicBERT uses masked prediction on symbolic music, while wav2vec~2.0 and data2vec provide precedents for masked audio representation learning \cite{zeng2021musicbert,baevski2020wav2vec,baevski2022data2vec}. DCR applies data2vec's contextual prediction objective to fixed-rate note-state frames derived from the chart. Pretraining uses the charts alone. Within-player comparisons are introduced during fine-tuning.
+
+Outcome-based approaches estimate difficulty from scores or simulated play. BiRating jointly estimates player skill and map difficulty from Beat Saber leaderboard scores \cite{casanova2025birating}. Like per-item Rasch models or a Bradley--Terry fit with one free parameter per chart, it needs observations for that chart \cite{rasch1960,bradley1952}. Paired skill ratings such as TrueSkill also rely on observed outcomes \cite{herbrich2007}. Gil and Kang use simulated player personas to estimate misses and timing errors and combine those predictions into a chart rating \cite{gil2026persona}. DCR learns a scoring function from recorded player comparisons and applies it to the content of unseen charts.
+
+Table~\ref{tab:positioning} summarises the training signals and prediction settings. The CM3P baseline also uses the Bradley--Terry loss to fit its readout, with the pretrained encoder frozen. The two systems differ in their inputs, encoders and training procedures, so this comparison measures overall predictive performance.
+
+\begin{minipage}{\textwidth}
+\centering
+\captionof{table}{Training signals and inference requirements for chart difficulty models.}
+\label{tab:positioning}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.7cm} L{2.6cm} X L{1.9cm} L{2.0cm}@{}}
+\toprule
+Family & Supervision & Behaviour in representation? & Scoring input & Output \\
+\midrule
+Rating calculators (Sunny, MSD, star) & designed rules & --- & chart & rating \\
+Franks et al. (StepMania) & author grades & no & chart & ordinal grade \\
+Frozen content + readout (CM3P) & chart pretraining and behaviour & readout only & chart & relative difficulty \\
+Per-chart BT / CF & player outcomes & --- & target-chart records & difficulty or player--chart score \\
+DCR+metadata & chart SSL, then behaviour & yes (fine-tuning) & chart and metadata & relative difficulty \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
