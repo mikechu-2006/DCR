@@ -32,6 +32,8 @@ The data stage uses the September top-1,000 beatmap metadata for the legacy-only
 
 The stage writes `data/processed/step1_h4c_fixed180_a995_split.parquet` and checks 406,798 train, 39,367 validation and 102,782 test records. It verifies that the [12,767-chart pretraining list](../data2vec_main/splits/h4c/pretrain_ids.txt) excludes every test beatmap family. Parquet file hashes can vary with the writer version. The reference split had SHA-256 `8b5f7816b930b4ca976c8552f62ae463544a84a9de4c2543a17517d50d18a710`.
 
+The full play union merges consecutive player blocks to limit memory while preserving chronological order and duplicate handling. If all six per-dump tables are already present, run `DCR_REUSE_STEP0=1 bash scripts/reproduce_training.sh data` to resume at the merge stage. If the merged plays and metadata are already present, run `bash scripts/reproduce_training.sh split` to rebuild the fixed-180 split.
+
 ## 2. Recover the exact .osu chart bodies
 
 ```bash

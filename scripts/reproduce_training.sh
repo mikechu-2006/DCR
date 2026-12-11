@@ -8,7 +8,7 @@ if [[ $# != 1 || $1 == --help || $1 == -h ]]; then
 Usage: bash scripts/reproduce_training.sh STAGE
 
 Stages in order: download, data, charts, pretrain, finetune, readouts, baselines, evaluate.
-Use "all" to run every stage. "check-charts" verifies an existing chart cache.
+Use "all" to run every stage. "split" reuses the merged plays. "check-charts" checks the chart cache.
 Set DCR_RUN_DIR for model outputs, DCR_DUMP_DIR for raw dumps, DCR_OSU_DIR for .osu files,
 and DCR_DEVICE for the training device. See docs/reproduction.md for exact inputs and checks.
 HELP
@@ -58,27 +58,32 @@ download() {
 build_data() {
   local dirs=() name date file metadata i
   mkdir -p "$processed"
-  for name in "${archive_names[@]}"; do
-    file=$(find -H "$raw/$name" -type f -name osu_scores_mania_high.sql -print -quit)
-    if [[ -z "$file" ]]; then
-      echo "Missing SQL under $raw/$name. Run the download stage first." >&2
-      return 1
-    fi
-    dirs+=("$(dirname "$file")")
-  done
   local dates=(20260713 20260801 20260901 20261105)
   local merge_args=()
+  if [[ "${DCR_REUSE_STEP0:-0}" != 1 ]]; then
+    for name in "${archive_names[@]}"; do
+      file=$(find -H "$raw/$name" -type f -name osu_scores_mania_high.sql -print -quit)
+      if [[ -z "$file" ]]; then
+        echo "Missing SQL under $raw/$name. Run the download stage first." >&2
+        return 1
+      fi
+      dirs+=("$(dirname "$file")")
+    done
+    for i in "${!dates[@]}"; do
+      date="${dates[$i]}"
+      metadata="$processed/beatmap_meta_$date.csv"
+      if [[ "$date" == 20260901 ]]; then metadata="$processed/beatmap_meta_random.csv"; fi
+      "$py" scripts/step0_preprocess.py --dump-dir "${dirs[$i]}" --tag "rand_$date" \
+        --out "$processed/step0_rand_$date.parquet" --meta-out "$metadata"
+    done
+    "$py" scripts/step0_preprocess.py --dump-dir "${dirs[4]}" --tag 1k
+    "$py" scripts/step0_preprocess.py --dump-dir "${dirs[5]}" --beatmap-src "${dirs[4]}" \
+      --tag 10k --out "$processed/step0_10k.parquet"
+  fi
   for i in "${!dates[@]}"; do
     date="${dates[$i]}"
-    metadata="$processed/beatmap_meta_$date.csv"
-    if [[ "$date" == 20260901 ]]; then metadata="$processed/beatmap_meta_random.csv"; fi
-    "$py" scripts/step0_preprocess.py --dump-dir "${dirs[$i]}" --tag "rand_$date" \
-      --out "$processed/step0_rand_$date.parquet" --meta-out "$metadata"
     merge_args+=(--input "$processed/step0_rand_$date.parquet=$date")
   done
-  "$py" scripts/step0_preprocess.py --dump-dir "${dirs[4]}" --tag 1k
-  "$py" scripts/step0_preprocess.py --dump-dir "${dirs[5]}" --beatmap-src "${dirs[4]}" \
-    --tag 10k --out "$processed/step0_10k.parquet"
   "$py" scripts/step0_merge_snapshots.py "${merge_args[@]}" --out "$processed/step0_randommerge.parquet"
   "$py" scripts/step0_union_datasets.py \
     --play "$processed/step0_1k.csv=1k" --play "$processed/step0_10k.parquet=10k" \
@@ -87,7 +92,9 @@ build_data() {
     --meta "$processed/beatmap_meta_1k.csv=1k" --meta "$processed/beatmap_meta_10k.csv=10k" \
     --meta "$processed/beatmap_meta_random.csv=randommerge" --meta "$processed/beatmap_meta_20261105.csv=20261105" \
     --out "$processed/step0_full.parquet" --meta-out "$meta"
+}
 
+build_split() {
   "$py" scripts/step1_pairbest.py --tag full --in "$processed/step0_full.parquet" \
     --out "$processed/step1_full_pairbest" --no-csv
   "$py" scripts/step1_holdout_split.py --in "$processed/step1_full_pairbest.parquet" \
@@ -279,7 +286,8 @@ evaluate() {
 
 case "$1" in
   download) download ;;
-  data) build_data ;;
+  data) build_data; build_split ;;
+  split) build_split ;;
   charts) download_charts ;;
   check-charts) check_charts ;;
   pretrain) pretrain ;;
@@ -287,6 +295,6 @@ case "$1" in
   readouts) readouts ;;
   baselines) baselines ;;
   evaluate) evaluate ;;
-  all) download; build_data; download_charts; pretrain; finetune; readouts; baselines; evaluate ;;
+  all) download; build_data; build_split; download_charts; pretrain; finetune; readouts; baselines; evaluate ;;
   *) echo "Unknown stage: $1. Run $0 --help." >&2; exit 2 ;;
 esac

@@ -115,6 +115,25 @@ def pair_counts(df: pd.DataFrame, k: int) -> pd.Series:
     return pd.Series(counts, index=uniq, name="n_plays")
 
 
+def merge_player_blocks(frames, tags, block_size=512):
+    """Merge consecutive player blocks without a full-corpus provenance join."""
+    players = np.unique(np.concatenate([df.player_id.unique() for df in frames]))
+    blocks = []
+    totals = None
+    for start in range(0, len(players), block_size):
+        lo = players[start]
+        hi = players[min(start + block_size, len(players)) - 1]
+        selected = [df.loc[df.player_id.between(lo, hi)] for df in frames]
+        block, stats = merge_frames(selected, tags, prefix="source")
+        blocks.append(block)
+        if totals is None:
+            totals = stats
+        else:
+            for field in ("rows_on_duplicate_keys", "duplicate_keys", "loss_conflicts"):
+                totals[field] += stats[field]
+    return pd.concat(blocks, ignore_index=True), totals
+
+
 def merge_meta(items: list[tuple[str, Path]], out: Path | None) -> dict:
     """Dedupe beatmap meta by beatmap_id (later source wins) and report conflicts."""
     frames, ref_cols = [], None
@@ -225,8 +244,11 @@ def main() -> int:
             print(f"[union] {a}|{b}: {len(m):,} duplicate plays, "
                   f"{int((diff > 1e-4).sum()):,} loss conflicts, "
                   f"{shared_pairs.size:,} shared pairs", flush=True)
+            del m, diff, shared_pairs
 
-    merged, stats = merge_frames(frames, tags, prefix="source")
+    input_rows = sum(len(frame) for frame in frames)
+    merged, stats = merge_player_blocks(frames, tags)
+    del frames
     conflicts = stats["loss_conflicts"]
     if conflicts and args.strict:
         print(f"[union] aborting: {conflicts} duplicate keys disagree on loss",
@@ -329,9 +351,9 @@ def main() -> int:
             "players": int(merged["player_id"].nunique()),
             "charts": int(merged["beatmap_id"].nunique()),
             "pairs": n_pairs,
-            "input_rows": int(sum(len(f) for f in frames)),
-            "duplicate_rows_dropped": int(sum(len(f) for f in frames) - len(merged)),
-            "retained_frac": round(len(merged) / sum(len(f) for f in frames), 6),
+            "input_rows": int(input_rows),
+            "duplicate_rows_dropped": int(input_rows - len(merged)),
+            "retained_frac": round(len(merged) / input_rows, 6),
             "pairs_with_ge2_plays": int((union_counts >= 2).sum()),
             "t_min": str(merged["timestamp"].min()),
             "t_max": str(merged["timestamp"].max()),

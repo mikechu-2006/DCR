@@ -2,7 +2,7 @@
 
 DCR estimates the difficulty of unseen osu!mania 4K charts from their note and timing data. It pretrains 16 s and 60 s chart encoders with data2vec, fine-tunes them on within-player accuracy comparisons, and combines their chart scores with ordinary chart metadata.
 
-[Course report (PDF)](Report.pdf) · [Full reproduction guide](docs/reproduction.md) · [Model card](docs/model-card.md)
+[Course report (PDF)](Report.pdf) · [Full reproduction guide](docs/reproduction.md) · [Beta checkpoints](https://huggingface.co/mikechu2006/DCR-beta)
 
 ## Main results
 
