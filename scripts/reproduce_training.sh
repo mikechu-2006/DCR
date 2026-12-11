@@ -20,7 +20,7 @@ run="${DCR_RUN_DIR:-runs/report-reproduction}"
 raw="${DCR_DUMP_DIR:-data/raw/report}"
 osu="${DCR_OSU_DIR:-data/osu_cache}"
 device="${DCR_DEVICE:-cuda}"
-processed=data/processed
+processed="${DCR_PROCESSED_DIR:-data/processed}"
 split="$processed/step1_h4c_fixed180_a995_split.parquet"
 meta="$processed/beatmap_meta_full.csv"
 pretrain_ids=data2vec_main/splits/h4c/pretrain_ids.txt
@@ -74,11 +74,15 @@ build_data() {
       metadata="$processed/beatmap_meta_$date.csv"
       if [[ "$date" == 20260901 ]]; then metadata="$processed/beatmap_meta_random.csv"; fi
       "$py" scripts/step0_preprocess.py --dump-dir "${dirs[$i]}" --tag "rand_$date" \
-        --out "$processed/step0_rand_$date.parquet" --meta-out "$metadata"
+        --out "$processed/step0_rand_$date.parquet" --meta-out "$metadata" \
+        --work-dir "$processed/interim/rand_$date"
     done
-    "$py" scripts/step0_preprocess.py --dump-dir "${dirs[4]}" --tag 1k
+    "$py" scripts/step0_preprocess.py --dump-dir "${dirs[4]}" --tag 1k \
+      --out "$processed/step0_1k.csv" --meta-out "$processed/beatmap_meta_1k.csv" \
+      --work-dir "$processed/interim/1k"
     "$py" scripts/step0_preprocess.py --dump-dir "${dirs[5]}" --beatmap-src "${dirs[4]}" \
-      --tag 10k --out "$processed/step0_10k.parquet"
+      --tag 10k --out "$processed/step0_10k.parquet" --meta-out "$processed/beatmap_meta_10k.csv" \
+      --work-dir "$processed/interim/10k"
   fi
   for i in "${!dates[@]}"; do
     date="${dates[$i]}"
@@ -103,7 +107,7 @@ build_split() {
   "$py" scripts/step1_pairbest_fixed_window.py --in "$processed/step0_full.parquet" \
     --out "$processed/step1_full_pairbest_fixed180_a995.parquet" --window-days 180 \
     --max-best-acc 0.995 --acc-floor 0.90 --min-plays-per-player 20 --min-plays-per-pair 2 --no-csv
-  "$py" scripts/h4c_denoise_data.py --split-only --out "$processed/fixed180"
+  "$py" scripts/h4c_denoise_data.py --split-only --processed-dir "$processed" --out "$processed/fixed180"
   cp "$processed/fixed180/split.parquet" "$split"
 
   "$py" - "$split" "$meta" "$pretrain_ids" "$manifest" <<'PY'

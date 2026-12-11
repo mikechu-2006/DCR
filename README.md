@@ -22,13 +22,35 @@ The fixed-180 test set holds out players and beatmap sets. Every method is evalu
 
 ## Reproduce
 
-1. **CPU evaluation.** Recompute the table from the bundled predictions and ordinal evaluation records.
+### 1. CPU evaluation from the released scores
 
-   ```bash
-   python -m pip install -r requirements.txt
-   OPENBLAS_NUM_THREADS=2 python scripts/reproduce_report.py
-   ```
+Use Python 3.11 in a virtual environment.
 
-2. **Forward pass from checkpoints.** Run the two DCR encoders and their saved readout heads on the validation and test charts, then recompute the table. Follow the [checkpoint download and evaluation instructions](docs/reproduction.md#2-forward-pass-from-checkpoints).
+```bash
+python -m pip install -r requirements.txt
+OPENBLAS_NUM_THREADS=2 python scripts/reproduce_report.py
+```
+
+### 2. Recompute the scores from checkpoints
+
+Install PyTorch for your GPU and the Hugging Face CLI as shown in the [setup guide](docs/reproduction.md#2-forward-pass-from-checkpoints). From the repo root, run these commands in Bash.
+
+```bash
+python scripts/prepare_data.py --out-dir runs/report-data
+
+hf download mikechu2006/DCR-beta \
+  --revision 2ef95691f0cfd86919a96720a865fc631f439223 \
+  manifest.json {ft16,ft60-selected}/encoder.pt \
+  {ft16,ft60-selected}/head_s{0,1,2,3,4}/head_p2.pt --local-dir runs/DCR-beta
+
+python scripts/reproduce_from_ckpt.py --bundle runs/DCR-beta \
+  --data-dir runs/report-data --device cuda --out-dir runs/report-forward
+
+OPENBLAS_NUM_THREADS=2 python scripts/reproduce_report.py \
+  --scores runs/report-forward/chart_scores.csv \
+  --split runs/report-data/evaluation_records.csv.gz
+```
+
+Data preparation fetches the 2,807 pinned validation and test charts and writes the evaluation records and baseline table. The checkpoint program scores those charts and writes the same CSV format used by CPU evaluation. See the [reproduction guide](docs/reproduction.md) for chart cache reuse, historical chart revisions, and rebuilding the evaluation records from the six public osu! score dumps.
 
 The encoder source is in [data2vec_main/](data2vec_main/), the evaluation inputs are in [results/report/](results/report/), and the report source is in [report/paper/](report/paper/).

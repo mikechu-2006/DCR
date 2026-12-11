@@ -154,10 +154,11 @@ def fit_repeats(df, reps, rng):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--processed-dir', type=Path, default=Path('data/processed'))
     parser.add_argument('--split-only', action='store_true', help='Write the report cohort without repeat targets')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    root = Path('data/processed')
+    root = args.processed_dir
     fixed = pd.read_parquet(root / 'step1_full_pairbest_fixed180_a995.parquet')
     base = pd.read_parquet(root / 'step1_h4c_base_s1.parquet',
                            columns=['player_id_base', 'beatmap_id', 'h4_block'])

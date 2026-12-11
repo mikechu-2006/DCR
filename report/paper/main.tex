@@ -91,7 +91,9 @@
 
 \maketitle
 
-\noindent\textbf{Abstract.} We study whether chart content can predict which of two osu!mania 4K charts a player performs better on when both the player and the charts are unseen during training. DCR uses data2vec to pretrain chart encoders, adapts them to comparisons of the same player's best visible accuracy, and pools chart scores from 16- and 60-second windows. On 1,357 held-out charts and 838,959 comparisons, DCR with three chart metadata features achieves a record-weighted negative log-likelihood of 0.5232, a weighted Spearman correlation of 0.6527, and a direction accuracy of 74.59\%, compared with 0.5863, 0.6083, and 73.20\% for Sunny. With matched readouts, behaviour fine-tuning improves prediction at both scales. Using 60-second windows alone yields no clear improvement on the primary metric, while combining both scales improves on either single-scale model.
+\noindent\textbf{Abstract.} We use chart content to predict which of two osu!mania 4K charts a player will play more accurately. We evaluate these predictions on players and charts held out from training.
+DCR uses data2vec to pretrain chart encoders, adapts them to comparisons of the same player's best visible accuracy, and pools chart scores from 16- and 60-second windows. On 1,357 held-out charts, DCR with chart metadata achieves a record-weighted negative log-likelihood of 0.5232 and a direction accuracy of 74.59\%, compared with 0.5863 and 73.20\% for Sunny. With matched readouts, behaviour fine-tuning improves prediction at both scales. Using 60-second windows alone yields no clear improvement on the primary metric, while combining both scales improves on either single-scale model.
+The project repository is available at \url{https://github.com/mikechu-2006/DCR}.
 
 \noindent\textbf{Keywords:} rhythm game; difficulty estimation; Bradley--Terry; behaviour supervision; self-supervised learning
 

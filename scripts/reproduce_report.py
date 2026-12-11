@@ -20,6 +20,9 @@ LONG = ROOT / "results/fixed180_60s"
 PARTS = ("val", "test")
 METADATA = ["log_n", "od", "log_duration"]
 RATINGS = ["msd", "sunny"]
+BASELINE_COLUMNS = ["beatmap_id", "split", *RATINGS, "star", "cm3p", *METADATA]
+MAIN_PREDICTIONS = ["dcr_16", "dcr_60_selected"]
+ABLATION_PREDICTIONS = ["dcr_60_endpoint", "frozen_16", "frozen_60"]
 
 
 def read_ensemble(directory, pattern, suffix, part):
@@ -75,7 +78,7 @@ def export_scores(records, destination, readout_dir, signal_path, meta_path, cm3
     pd.concat(tables).to_csv(destination)
 
 
-def export_records(records, destination):
+def ordinal_records(records):
     """Keep only opaque groups and the ordinal labels used by report metrics."""
     tables = []
     for part in PARTS:
@@ -84,8 +87,12 @@ def export_records(records, destination):
         rows["player_id"] = pd.factorize(rows.player_id, sort=False)[0]
         rows["player_id_base"] = pd.factorize(rows.player_id_base, sort=True)[0]
         tables.append(rows)
+    return pd.concat(tables, ignore_index=True)
+
+
+def export_records(records, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
-    pd.concat(tables, ignore_index=True).to_csv(
+    ordinal_records(records).to_csv(
         destination, index=False, compression={"method": "gzip", "mtime": 0},
     )
 
@@ -206,6 +213,14 @@ def read_records(split):
 
 
 def evaluate_report(records, chart_scores, include_ablations=False):
+    needed = BASELINE_COLUMNS + MAIN_PREDICTIONS
+    if include_ablations:
+        needed += ABLATION_PREDICTIONS
+    missing = [column for column in needed if column not in chart_scores]
+    if missing:
+        raise ValueError(f"Score table is missing columns: {', '.join(missing)}")
+    if not np.isfinite(chart_scores[needed[2:]].to_numpy()).all():
+        raise ValueError("Score table contains non-finite predictions or metadata")
     scores, comparisons, positions, coverage = comparison_inputs(records, chart_scores)
     val, test = (comparisons[part] for part in PARTS)
     pos = positions["test"]
@@ -228,7 +243,8 @@ def evaluate_report(records, chart_scores, include_ablations=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", type=Path, help="Ordinal CSV bundle or original fixed-180 parquet")
-    parser.add_argument("--scores", type=Path, default=SCORES)
+    parser.add_argument("--scores", type=Path, default=SCORES,
+                        help="Per-chart score CSV. Defaults to the report's bundled predictions.")
     export = parser.add_mutually_exclusive_group()
     export.add_argument("--export-scores", type=Path, help="Export chart scores from the original run artifacts and exit")
     export.add_argument("--export-records", type=Path, help="Export ordinal evaluation records from the original split and exit")
