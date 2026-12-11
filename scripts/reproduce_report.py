@@ -205,6 +205,26 @@ def read_records(split):
     return records
 
 
+def evaluate_report(records, chart_scores, include_ablations=False):
+    scores, comparisons, positions, coverage = comparison_inputs(records, chart_scores)
+    val, test = (comparisons[part] for part in PARTS)
+    pos = positions["test"]
+    main_scores, ablations = fit_report_scores(scores, val, include_ablations)
+    results = {name: metrics_for(dv, dt, val, test, len(pos), pos)
+               for name, (dv, dt) in {**main_scores, **ablations}.items()}
+    for metrics in results.values():
+        metrics.pop("spearman_chart")
+    print("| Method | Record NLL ↓ | ρ_lw ↑ | Direction accuracy ↑ |")
+    print("|---|---:|---:|---:|")
+    for name in main_scores:
+        row = results[name]
+        print(f"| {name} | {row['record']:.4f} | {row['spearman_lw']:.4f} | {row['acc_record']:.2%} |")
+    output = {"coverage": coverage, "metrics": results}
+    if ablations:
+        output["intervals"] = ablation_intervals(ablations, results, test)
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", type=Path, help="Ordinal CSV bundle or original fixed-180 parquet")
@@ -230,26 +250,9 @@ def main():
         export_records(records, args.export_records)
         return
 
-    scores, comparisons, positions, coverage = comparison_inputs(
-        records, pd.read_csv(args.scores, float_precision="round_trip"),
-    )
-    val, test = (comparisons[part] for part in PARTS)
-    pos = positions["test"]
-    main_scores, ablations = fit_report_scores(scores, val, args.ablations)
-    results = {name: metrics_for(dv, dt, val, test, len(pos), pos)
-               for name, (dv, dt) in {**main_scores, **ablations}.items()}
-    for metrics in results.values():
-        metrics.pop("spearman_chart")
-    print("| Method | Record NLL ↓ | ρ_lw ↑ | Direction accuracy ↑ |")
-    print("|---|---:|---:|---:|")
-    for name in main_scores:
-        row = results[name]
-        print(f"| {name} | {row['record']:.4f} | {row['spearman_lw']:.4f} | {row['acc_record']:.2%} |")
+    output = evaluate_report(records, pd.read_csv(args.scores, float_precision="round_trip"), args.ablations)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        output = {"coverage": coverage, "metrics": results}
-        if ablations:
-            output["intervals"] = ablation_intervals(ablations, results, test)
         args.output.write_text(json.dumps(output, indent=2) + "\n")
 
 

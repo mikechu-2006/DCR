@@ -1,12 +1,14 @@
 # DCR
 
-DCR estimates the difficulty of unseen osu!mania 4K charts from their note and timing data. It pretrains 16 s and 60 s chart encoders with data2vec, fine-tunes them on within-player accuracy comparisons, and combines their chart scores with ordinary chart metadata.
+**Chart difficulty estimation for osu!mania 4K**
 
-[Course report (PDF)](Report.pdf) · [Full reproduction guide](docs/reproduction.md) · [Beta checkpoints](https://huggingface.co/mikechu2006/DCR-beta)
+DCR learns to rank unseen charts from their notes and timing. It pretrains 16 s and 60 s chart encoders with data2vec, fine-tunes them on within-player accuracy comparisons, and combines their predictions with chart metadata.
 
-## Main results
+[Report](Report.pdf) · [Model weights](https://huggingface.co/mikechu2006/DCR-beta) · [Reproduction guide](docs/reproduction.md)
 
-The test set holds out both players and beatmap sets. All methods use the same 838,959 comparisons over 1,357 charts. Ratings are the Sunny and MinaCalc scores.
+## Results
+
+The fixed-180 test set holds out players and beatmap sets. Every method is evaluated on the same 838,959 comparisons across 1,357 charts. Ratings refers to the Sunny and MinaCalc scores.
 
 | Method | Record NLL ↓ | ρ<sub>lw</sub> ↑ | Direction accuracy ↑ |
 |---|---:|---:|---:|
@@ -20,31 +22,13 @@ The test set holds out both players and beatmap sets. All methods use the same 8
 
 ## Reproduce
 
-### Train from the osu! dumps
+1. **CPU evaluation.** Recompute the table from the bundled predictions and ordinal evaluation records.
 
-The full workflow downloads the six public score snapshots, reconstructs the fixed-180 split and chart cache, pretrains the 16 s and 60 s encoders, fine-tunes them, fits the readout heads and baselines, and evaluates the report. See the [full guide](docs/reproduction.md) for environment setup, chart revision recovery and the individual stages.
+   ```bash
+   python -m pip install -r requirements.txt
+   OPENBLAS_NUM_THREADS=2 python scripts/reproduce_report.py
+   ```
 
-```bash
-python3.11 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements-gpu.txt
-bash scripts/reproduce_training.sh all
-```
+2. **Forward pass from checkpoints.** Run the two DCR encoders and their saved readout heads on the validation and test charts, then recompute the table. Follow the [checkpoint download and evaluation instructions](docs/reproduction.md#2-forward-pass-from-checkpoints).
 
-### Verify the table on CPU
-
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-OPENBLAS_NUM_THREADS=2 python scripts/reproduce_report.py --output /tmp/dcr-main.json
-```
-
-This refits calibration on validation and recomputes the table from the bundled predictions and ordinal records. Build the report with `make -C report/paper pdf` using TeX Live and `latexmk`.
-
-## Repository layout
-
-- `data2vec_main/` contains the encoder, training code and model configurations.
-- `scripts/` contains the data, training, baseline, and evaluation entry points.
-- `manifests/` and `results/report/` contain chart provenance and the portable evaluation artifacts.
-- `report/paper/` contains the LaTeX source. The [research archive](legacy/README.md) is on `dev` and in the local workspace.
+The encoder source is in [data2vec_main/](data2vec_main/), the evaluation inputs are in [results/report/](results/report/), and the report source is in [report/paper/](report/paper/).

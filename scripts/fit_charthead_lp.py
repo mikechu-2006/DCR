@@ -75,9 +75,9 @@ def chart_scores(head, u, p, win_chart, power, nc, scale: float | None = None):
             0, win_chart, s.detach(), reduce="amax",
         ).clamp_min_(1e-6)
         s = s / normalizer[win_chart]
-    num = torch.zeros(nc).index_add_(0, win_chart, p * s.pow(power))
-    den = torch.zeros(nc).index_add_(0, win_chart, p)
-    cnt = torch.zeros(nc).index_add_(0, win_chart, torch.ones_like(p))
+    num = p.new_zeros(nc).index_add_(0, win_chart, p * s.pow(power))
+    den = p.new_zeros(nc).index_add_(0, win_chart, p)
+    cnt = p.new_zeros(nc).index_add_(0, win_chart, torch.ones_like(p))
     den = torch.where(den > 0, den, cnt)
     base = num / den.clamp_min(1e-9)
     if normalizer is None:
