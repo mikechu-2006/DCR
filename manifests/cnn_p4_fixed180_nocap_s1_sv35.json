@@ -1,0 +1,124 @@
+{
+  "acc_floor_exclusive": 0.9,
+  "assignment": "Same per-split accounts and charts as the capped SV35 table",
+  "chart_table_sha256": "8b6f3d3b78cde5f7f98bd01ed149cd5812b45d54ba15da8714f664a1c3815418",
+  "coverage": {
+    "test": {
+      "accounts": 5506,
+      "charts": 1292,
+      "comparable_accounts": 4430,
+      "comparable_charts": 1292,
+      "comparable_records": 124683,
+      "comparable_segments": 12179,
+      "dan_pairs": 364200,
+      "families": 1079,
+      "pairs": 1302327,
+      "records": 129712,
+      "restored_records": 30595,
+      "restored_segments": 1412,
+      "rows_sha256": "db2326f59f42c834457a212561ce2f1719f2eabc99295026979ea458dd90678d",
+      "segments": 17208
+    },
+    "train": {
+      "accounts": 8042,
+      "charts": 10761,
+      "comparable_accounts": 6987,
+      "comparable_charts": 10708,
+      "comparable_records": 366177,
+      "comparable_segments": 20353,
+      "dan_pairs": 2067162,
+      "families": 4258,
+      "pairs": 9781009,
+      "records": 372672,
+      "restored_records": 116213,
+      "restored_segments": 2843,
+      "rows_sha256": "4f02813fea7fdaa61a26ed6217a9e8f9420c9e528238b215b66edd3b135c901f",
+      "segments": 26848
+    },
+    "val": {
+      "accounts": 2137,
+      "charts": 2053,
+      "comparable_accounts": 1667,
+      "comparable_charts": 2007,
+      "comparable_records": 29361,
+      "comparable_segments": 3872,
+      "dan_pairs": 50523,
+      "families": 939,
+      "pairs": 234979,
+      "records": 31275,
+      "restored_records": 9191,
+      "restored_segments": 717,
+      "rows_sha256": "41a9e1664ffbe3101698f854c78003d8a67b00d6c385daea2a8278c79a5be840",
+      "segments": 5786
+    }
+  },
+  "dan": "exactly one loss <= log1p(-0.965), full post-SV35 segment weights",
+  "exclude": "100 * exposed >= 35 * notes",
+  "exposed": "100 Hz onset t with abs(diff(encoded_sv)) > 0.1 at any frame in [t-99,t]",
+  "max_best_acc": null,
+  "min_plays_per_pair": 2,
+  "min_plays_per_player": 20,
+  "overlap": {
+    "train_test": {
+      "beatmap_id": 0,
+      "beatmapset_id": 0,
+      "player_id": 0,
+      "player_id_base": 0
+    },
+    "train_val": {
+      "beatmap_id": 0,
+      "beatmapset_id": 0,
+      "player_id": 0,
+      "player_id_base": 0
+    },
+    "val_test": {
+      "beatmap_id": 0,
+      "beatmapset_id": 0,
+      "player_id": 0,
+      "player_id_base": 0
+    }
+  },
+  "parent": "cnn_p4_fixed180_a995_s1_sv35",
+  "parent_manifest_sha256": "6700f3abc1198982fbd6248a2377d7bbf82d9a076a03acd6fd1d42958c63670f",
+  "parent_rows_sha256": "1e0aaeb779e46db57f3cc8f4546e2eeb1e4c0680f069f115e6d61c6078575534",
+  "plans": {
+    "0": {
+      "end": [
+        5235,
+        300057
+      ],
+      "sha256": "5330be67c0d3c2662529511298329110e4c036803902d0b3bebf0eecd5ae3a1d",
+      "warm": [
+        1743,
+        100028
+      ]
+    },
+    "1": {
+      "end": [
+        5240,
+        300005
+      ],
+      "sha256": "e0026aab64b93c83c51d0331e7a7116235c4546f48b8323c2f140b0d0ad83a9e",
+      "warm": [
+        1751,
+        100050
+      ]
+    },
+    "2": {
+      "end": [
+        5225,
+        300024
+      ],
+      "sha256": "946a95d774990a1c5195e0055beb80a57d2d4869c9baaf776a90f4d4f4454a52",
+      "warm": [
+        1741,
+        100057
+      ]
+    }
+  },
+  "protocol": "cnn_p4_fixed180_nocap_s1_sv35",
+  "row_order": "Capped records in original order followed by restored records in step0 order",
+  "rows_sha256": "47f8cc59640fd55f5b248aec02696c5a1185221011f3c63bfb05f611d98f9a7c",
+  "step0_sha256": "d69e75e0658fd3dc5c02dfaa1e3bfc345faae68e0f530656ccec5403453d874e",
+  "window_days": 180
+}

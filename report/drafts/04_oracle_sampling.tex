@@ -1,0 +1,135 @@
+% !TEX program = pdflatex
+% Standalone Factor50 draft. The course report does not include this file.
+% Evidence: docs/plans/2026-12-21_cnn_sv35_factor50.md
+% Data: runs/cnn_p4_sv35/factor50/validation.ensemble.json
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.54cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{setspace}
+\setstretch{1.12}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.5em}
+\pagestyle{myheadings}
+\markright{DCR \qquad Research draft \hfill Oracle-guided sampling \qquad}
+\begin{document}
+\setcounter{section}{3}
+\section{Cross-Player Oracle-Guided Sampling}
+
+\subsection{Motivation and sampling unit}
+How should a fixed training budget be distributed across chart comparisons?
+For a pairwise logistic loss, the derivative with respect to the logit is
+$\sigma(z)-y$. A confident prediction yields a small gradient when the
+observed order agrees with it, but a reversal can produce a gradient close
+to one in magnitude. A rule based solely on the difficulty gap therefore
+misses an important source of variation. We use observations from other
+players to estimate how gradient magnitude varies across groups of comparisons.
+
+Our baseline samples a player period with probability proportional to its
+number $n\geq 2$ of retained charts. It draws $k=\min(n,6)$ charts uniformly
+without replacement and averages the losses of all $m=\binom{k}{2}$ pairs.
+We treat this group $S$ as the sampling unit. Multiple pairs share a chart
+and hence a forward pass. Their gradients can reinforce or cancel each other.
+
+\subsection{A criterion for allocating draws}
+Consider groups of a fixed size. Let $p_0(b)$ be the baseline probability
+of stratum $b$, $G(S)=\nabla_\theta\mathcal L_S$ the gradient of the mean
+group loss at a fixed model state, and
+$M_b=\mathbb E_0[\lVert G(S)\rVert_2^2\mid b]$.
+Suppose each draw has equal cost and the conditional distribution within
+each stratum is unchanged. Sampling strata with probabilities $q(b)$ and
+multiplying each gradient by $p_0(b)/q(b)$ preserves the original mean
+gradient. Minimising the trace of its covariance then amounts to minimising
+the second moment. By Cauchy--Schwarz,
+\[
+ \sum_b\frac{p_0(b)^2 M_b}{q(b)}
+ \;\geq\;
+ \left(\sum_b p_0(b)\sqrt{M_b}\right)^2,
+ \qquad \sum_b q(b)=1.
+\]
+Equality gives $q^*(b)\propto p_0(b)\sqrt{M_b}$. This motivates measuring
+the root mean square (RMS) gradient norm in each stratum.
+
+\subsection{Estimating gradient magnitudes across players}
+We divide training accounts into five folds. For each target fold, we fit
+a regularised lookup model (the Oracle) on three other folds. Each training
+chart has a difficulty $d_i$ and a log scale $u_i$. The remaining fold
+provides pilot observations for fitting the slope $\beta$ and estimating
+the sampling weights. We rotate the roles so that each account serves in
+the target fold once. For the event that chart $i$ receives higher accuracy
+than chart $j$, the Oracle predicts $\sigma(z_{ij})$, where
+\[
+ z_{ij}=\frac{\beta(d_j-d_i)}
+ {\sqrt{(\exp(2u_i)+\exp(2u_j))/2}},
+ \qquad h(S)=\frac{1}{m}\sum_{(i,j)\in S}|z_{ij}|.
+\]
+Within each target fold and pair count $m$, we use pilot quintiles of
+$h(S)$ to define five strata. The Oracle is used only to prepare training
+draws. Inference requires no player observations.
+
+\newpage
+\subsection{Sampling policy}
+We first aggregate all pairwise contributions to each chart's gradient.
+Let $g_d(S)$ and $g_u(S)$ denote the derivatives of the mean group loss
+with respect to the Oracle chart parameters. We estimate
+\[
+ \widehat M_b=\frac{1}{2|\mathcal P_b|}
+ \sum_{S\in\mathcal P_b}
+ \left(\frac{\lVert g_d(S)\rVert_2^2}{C_d}
+      +\frac{\lVert g_u(S)\rVert_2^2}{C_u}\right),
+ \qquad
+ q_\lambda(b)=\frac{p_0(b)\widehat M_b^{\lambda/2}}
+ {\sum_c p_0(c)\widehat M_c^{\lambda/2}}.
+\]
+Here $\mathcal P_b$ is the set of supported pilot groups in stratum $b$.
+For each output, we average the per-pair Fisher information trace within
+each pilot group and then across supported groups in the fold to obtain
+$C_d$ and $C_u$. This gives both outputs equal weight after normalisation.
+
+We use $\lambda=1$, which applies the RMS multiplier directly.
+The baseline has $\lambda=0$, and $\lambda=3$ amplifies the preference.
+For supported groups, rejection sampling accepts a proposal with probability
+$(\widehat M_b/\max_c\widehat M_c)^{\lambda/2}$ within the same account fold
+and pair count. We retain the original draw if any chart lacks Oracle
+support or if the pilot data are insufficient to define the strata.
+We require at least 500 supported pilot groups per fold and pair count,
+and at least 50 groups in each stratum.
+
+The minimum-variance calculation motivates the allocation rule. We use
+Oracle output gradients as a proxy for neural network parameter gradients
+and deliberately omit inverse-probability weighting during training.
+This changes the expected training objective, so the variance guarantee
+for the corrected estimator does not apply.
+
+\section{Effect of Oracle-Guided Sampling}
+We compare sampling policies at matched update counts and approximately
+500,000 comparisons per seed. Both policies use logistic training. We
+average $d$ and $u$ separately across three seeds before fitting the slope
+and symmetric probability floor on validation folds. Calibration excludes
+the chart families of both endpoints of each evaluated pair.
+
+\begin{center}
+\begin{tabular}{llrr}
+\toprule
+Training periods & Sampling & NLL $\downarrow$ & Ranking accuracy $\uparrow$ \\
+\midrule
+All eligible & Baseline & 0.489783 & 76.916\% \\
+All eligible & Oracle ($\lambda=1$) & 0.490076 & 76.995\% \\
+Filtered & Baseline & 0.490892 & 77.258\% \\
+Filtered & Oracle ($\lambda=1$) & 0.490303 & 77.319\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Filtering removed 707 anomalous player periods from training only. Both
+Oracle arms used the same reference model fitted on filtered training data.
+On the 117,450 original validation pairs, Oracle sampling reduced
+record-weighted NLL after filtering by 0.000589 (paired 95\% interval for
+Oracle minus baseline $[-0.001048,-0.000133]$). Ranking accuracy increased
+by 0.061 percentage points ($[-0.034,0.160]$). With all eligible periods,
+the NLL difference was $+0.000293$ ($[-0.000729,0.001320]$).
+The interaction interval included zero ($[-0.001832,0.000090]$).
+Intervals use 2,000 paired account bootstrap samples with predictions held fixed.
+\end{document}

@@ -20,6 +20,10 @@ The fixed-180 test set holds out players and beatmap sets. Every method is evalu
 | **DCR+metadata** | **0.5232** | **0.6527** | **74.59%** |
 | DCR+metadata+ratings | 0.5147 | 0.6647 | 75.23% |
 
+New P4 experiments use [P4/SV35](docs/plans/2026-12-17_cnn_p4_sv35.md). The 35% SV exposure filter applies to train, validation and test, leaving 788,061 test comparisons. The report above and the [original CNN P4 experiments](docs/plans/2026-12-13_cnn_p4_main.md) retain their original 838,959 test comparisons.
+
+The [CNN experiment index](docs/cnn_experiments.md) lists prior results, model aliases, checkpoint locations and commands to find reusable controls.
+
 ## Reproduce
 
 ### 1. CPU evaluation from the released scores

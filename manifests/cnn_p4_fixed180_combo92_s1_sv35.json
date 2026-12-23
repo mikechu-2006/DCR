@@ -1,0 +1,62 @@
+{
+  "protocol": "cnn_p4_fixed180_combo92_s1_sv35",
+  "parent": "cnn_p4_fixed180_nocap_s1_sv35",
+  "floor_exclusive": 0.92,
+  "cap_pair_only": 0.995,
+  "far_gap": 6,
+  "base": 5,
+  "threshold_exclusive": 350,
+  "trim": 0,
+  "coverage": {
+    "train": {
+      "ha50": [
+        "1a17b97c9dedd3072b79e7ddad498f3bdc6e2acbbd5f1e59278779f4d595af0c",
+        "903afde574e09d079f8af16b3895412a3517fd6e5703f3c646afddf26c561052",
+        "9de31dd58097c2f7f3d026884a1d204897a0dcf492fbb99c99977d10481584b3"
+      ],
+      "removed": {
+        "hard": 433,
+        "combo": 477
+      },
+      "rows_sha256": "ee682a2a43a72c51aa64c70f87f8d7e6f1d952a705747f52e421fc1d553cec56",
+      "sha256": "53bfb9e38dae77c8ca5132f6b1bfb70b566a99c6fe64db76f2c1a2d44256af69",
+      "edges_sha256": "a7f52804143e40fb03d9915ab5f20fc1422fb2e1d505a0e6b0c0cfd02efafd22",
+      "records": 345012,
+      "periods": 18210,
+      "accounts": 6725,
+      "active_records": 331413,
+      "charts": 10570,
+      "pairs": 6745181,
+      "dan": 1774485,
+      "mass": 275664.9457814625
+    },
+    "val": {
+      "ha50": [
+        "79c626344e966c8533ed705cdbb6a80f063df5160572a50ac8a699d5438bf89a",
+        "da028f553013cf3e48c1908653c61e46d022a091c7d559a4e046ab7272cf8630",
+        "feabbe1b5bd4c36207a51667a335029881b8fcbcef3780404872f6abd151d9a3"
+      ],
+      "removed": {
+        "hard": 18,
+        "combo": 21
+      },
+      "rows_sha256": "f12e4b5d546f3637a0cc611c22f51db195bb2ab10dc5a7550f2dd7628b2168e1",
+      "sha256": "160321bbf454599ab200797b4007a3969c458b970d6e408860bc685c2f3fffbb",
+      "edges_sha256": "fd15e17d0ba5718bed203e876e261ada93e77ea9f730b3b0b04968a45ca07896",
+      "records": 30063,
+      "periods": 3532,
+      "accounts": 1603,
+      "active_records": 27307,
+      "charts": 1953,
+      "pairs": 165824,
+      "dan": 42996,
+      "mass": 23496.911678481585
+    }
+  },
+  "source": "0e6864da838d63acc3691a9650d9a13a276850d13fd0ac221fc5c9ca8670dd21",
+  "audit_sources": {
+    "cnn_sv35_combo_trim.py": "ab6c630f70a351b523f6628af7415f1c43c7c14e7feea21d0534124189299ff1",
+    "cnn_sv35_exp_filter.py": "d447d2572c01acd5bea41aa12f22b01c27ad7ee7db23d701d90512aae3886a6a",
+    "cnn_sv35_mid_bursts.py": "0839c943a0463762b17df919a9ea3258039780861a835b2c6771c52ea060005c"
+  }
+}

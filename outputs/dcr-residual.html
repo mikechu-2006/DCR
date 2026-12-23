@@ -1,0 +1,112 @@
+<div id="dcr-residual" lang="zh-CN">
+  <style>
+    #dcr-residual {display:grid;gap:10px;min-width:0}
+    #dcr-residual svg {display:block;width:100%;font-size:12px;fill:var(--foreground)}
+    #dcr-residual svg text {dominant-baseline:central}
+  </style>
+  <h3>跨层残差设计</h3>
+  <div class="viz-controls">
+    <label class="form-label">取出特征<select class="form-select" id="dcr-source"></select></label>
+    <label class="form-label">投影后相加<select class="form-select" id="dcr-target"></select></label>
+  </div>
+  <div class="viz-row text-small tabular-nums" id="dcr-summary" aria-live="polite"></div>
+  <svg role="img" height="477" aria-label="两种模型的卷积单侧采样间隔与拟增加的跳连" class="tabular-nums"></svg>
+  <div class="viz-row text-small">
+    <span>单值为 96 路输出</span>
+    <span>双值为各 48 路输出</span>
+    <span>虚线为拟加的无偏置投影</span>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('dcr-residual')
+  const source = root.querySelector('#dcr-source'), target = root.querySelector('#dcr-target')
+  const svg = root.querySelector('svg'), summary = root.querySelector('#dcr-summary')
+  const names = ['h0', 'h1','h2','h3','h4','h5','h6','hA','h7','h8','h9','h10','h11','h12','r']
+  const layers = names.map((n,i) => i===0?'前端':i===7?'注意力':i===14?'局部分数':'块 '+n.slice(1))
+  const label = i => names[i]+' · '+layers[i] + (i===14?'':'输出')
+  for (let i=0;i<14;i++) source.add(new Option(label(i),String(i)))
+  function choose(a,b){
+    source.value=String(a)
+    target.replaceChildren()
+    for(let i=a+1;i<=14;i++) target.add(new Option(label(i),String(i)))
+    target.value=String(b>a?b:14)
+    draw()
+  }
+  function draw(){
+    const a=+source.value,b=+target.value,W=Math.floor(svg.getBoundingClientRect().width)
+    if(!W) return
+    const compact=W<510, step=30, y=i=>40+i*step, H=y(14)+17
+    const main=compact?37:62, start=compact?106:158, cell=(W-start)/2
+    const col=j=>start+cell*(j+.5)
+    const ink='var(--foreground)', base='var(--background)', hue='var(--viz-series-1)', alt='var(--viz-series-2)'
+    const mix=(c,p)=>'color-mix(in srgb,'+c+' '+p+'%,'+base+')'
+    const rule=mix(ink,34), skip=mix(alt,85)
+    const path=(d,color,width=1,dashes='')=>'<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linejoin="round" stroke-dasharray="'+dashes+'"/>'
+    const txt=(x,v,t,align='middle',bold=false)=>'<text x="'+x+'" y="'+v+'" text-anchor="'+align+'" font-weight="'+(bold?600:400)+'">'+t+'</text>'
+    const dot=(x,v,r,c)=>'<circle cx="'+x+'" cy="'+v+'" r="'+r+'" fill="'+c+'"/>'
+    let html=txt(main,12,'输出')+txt(col(0),12,'H60 · ±ms','middle',true)+txt(col(1),12,'A2-160 · ±ms','middle',true)
+    for(let i=0;i<15;i++){
+      const v=y(i), k=i>7?i-1:i, focused=i===a||i===b
+      if(focused||i===7) html+='<rect x="'+(main-17)+'" y="'+(v-12)+'" width="'+(W-main+16)+'" height="24" rx="5" fill="'+mix(focused?alt:hue,12)+'"/>'
+      if(i>0)html+=path('M'+main+' '+(v-20)+'v10m-3 -3l3 3 3 -3',rule,1.2)
+      html+=txt(main,v,names[i],'middle',focused)
+      if(i===0||i===7||i===14){
+        const title=i===0?'前端 · 50 Hz × 96':i===7?'双向注意力 · ±27.42 s':'线性读出 · 96 → 1'
+        html+=txt((start+W)/2,v,title,'middle',true)
+        continue
+      }
+      html+=txt(main+(compact?23:34),v,layers[i],'start')
+      const ms=20*2**((k-1)%6)
+      for(let j=0;j<2;j++){
+        const dual=j===1&&ms>=320, center=col(j)
+        if(!compact){
+          const x=center-cell*.2
+          for(const t of dual?[ms,160]:[ms]){
+            const row=v+(dual?(t===ms?-4:4):0), span=(cell*.18-4)*t/640+4
+            const c=t===160&&dual?alt:hue
+            html+=path('M'+(x-span)+' '+row+'h'+(2*span),c)
+            for(const xx of [x-span,x,x+span]) html+=dot(xx,row,2.1,c)
+          }
+        }
+        html+=txt(center+(compact?0:cell*.2),v,dual?ms+' / 160':ms,'middle',dual)
+      }
+    }
+    html+=dot(main-19,y(a),3,skip)+path('M'+(main-19)+' '+y(a)+'H6V'+y(b)+'H'+(main-19),skip,2,'5 3')
+    html+=path('M'+(main-24)+' '+(y(b)-5)+'l5 5 -5 5',skip,2)
+    svg.setAttribute('height',H)
+    svg.setAttribute('viewBox','0 0 '+W+' '+H)
+    svg.innerHTML=html
+    const count=layers.slice(a+1,b+1).filter(s=>s.startsWith('块')).length
+    const bypass=[count?count+' 个卷积块':'',a<7&&b>=7?'注意力':'',b===14?'读出头':'']
+    const detail=[names[a]+' → '+names[b],b===14?'96 → 1 · +96 参数':'96 → 96 · +9,216 参数',
+      '跨过 '+bypass.filter(Boolean).join('、'),
+      b===14?'仅接入 d':'接入 d 和可选的 u']
+    summary.replaceChildren(...detail.map(s=>{const el=document.createElement('span');el.textContent=s;return el}))
+  }
+  function restore(state){
+    const {from,to}=state?.modelContent||{}
+    const a=names.indexOf(from), b=names.indexOf(to)
+    if(a>=0&&b>a)choose(a,b)
+    else choose(6,10)
+  }
+  function change(){
+    choose(+source.value,+target.value)
+    const modelContent={from:names[+source.value],to:names[+target.value]}
+    window.openai?.setWidgetState?.({modelContent,privateContent:null}).catch(()=>{})
+  }
+  source.addEventListener('change',change)
+  target.addEventListener('change',change)
+  restore(window.openai?.widgetState)
+  window.addEventListener('openai:set_globals',e=>{
+    if(e.detail?.globals && 'widgetState' in e.detail.globals) restore(e.detail.globals.widgetState)
+  })
+  let previousWidth
+  new ResizeObserver(([entry])=>{
+    if(entry.contentRect.width!==previousWidth){
+      previousWidth=entry.contentRect.width
+      draw()
+    }
+  }).observe(svg)
+})()
+</script>

@@ -1,0 +1,80 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分差抽样 PMF 对照</title>
+<style>
+*{box-sizing:border-box}body{max-width:1100px;margin:24px auto;padding:0 16px;font:15px/1.6 system-ui,sans-serif;color:#162f46;background:#f4f7fa}
+h1{font-size:26px;margin-bottom:5px}p{margin:8px 0;color:#425e74}section{padding:18px;background:white;border:1px solid #dfe6ec;border-radius:12px;margin:12px 0}
+label{display:inline-block;margin:4px 14px 4px 0}select{padding:5px 6px;margin-left:6px;color:inherit;background:white;border:1px solid #becfda;border-radius:5px;font:inherit}
+#legend label{font-weight:600;cursor:pointer}input{vertical-align:middle}svg{width:100%;display:block;min-width:700px}#view,#table{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}td,th{text-align:right;padding:6px 10px;border-bottom:1px solid #edf1f5}td:first-child,th:first-child{text-align:left}tr:hover{background:#eef5fa}#read{min-height:32px;background:#f4f7fa;padding:6px 12px;border-radius:6px}#read span{margin-right:14px;white-space:nowrap}#total{font-weight:650}
+</style>
+<h1>不同抽样方案会抽到哪些分差？</h1>
+<p>方案 C 保留原速和 90%＜ACC≤99.5%，仅删除 S₅＞120 的训练时段。按冻结 HA50 三网平均预测的绝对难度差分箱。每条 PMF 的概率合计为 100%。</p>
+<section>
+<label>训练集<select id="ds"><option value="a995_c">A995 · 方案 C</option><option value="a995">A995 · 未删段</option><option value="combo92">Combo92</option></select></label>
+<label>统计口径<select id="mode"><option value="pair">逐对目标概率</option><option value="appearance">成组后按出现次数</option><option value="mass">成组后按组内均分</option></select></label>
+<label>分箱<select id="width"><option value="4">0.5 分</option><option value="2">0.25 分</option><option value="1">0.125 分</option><option value="8">1 分</option><option value="0">原四档</option></select></label>
+<label>显示<select id="metric"><option value="p">概率</option><option value="diff">相对原始的百分点变化</option><option value="log">概率 · 对数刻度</option></select></label>
+<p id="note"></p><div id="legend"></div><div id="view"></div><div id="read"></div>
+</section><section id="table"></section>
+<p>分箱左闭右开。等宽模式在 8 分处合并右尾，最末档上升可能由合并造成。原四档的宽度不相同。图中展示区间概率，未除以区间宽度。</p>
+<p>联合 Fisher 同时考虑 d 和 u。Oracle 整组 RMS 按组内平均 |z| 分档，再按其他玩家的梯度均方根调整频率。成组回放固定有效对数分布，温和双端只沿用其抽样偏好。逆概率校正只改变损失权重，图中保留抽样本身的分布。</p>
+<script>
+const [data,labels,colors]=__VALUES__;
+const el=id=>document.getElementById(id);
+const notes={pair:'全量逐对枚举，以 record 权重为基础，展示每种提议分布落入各分差档的概率。',appearance:'对三次各 10 万组的回放取平均。按比较出现次数计数，有效比较更多的组对分布贡献更大。',mass:'对三次各 10 万组的回放取平均。先抽一组，再在组内等概率选一条有效比较，各组按抽组概率贡献。'};
+let keys=[],active;
+function setup(){
+ const mode=el('mode').value;
+ keys=mode==='pair'?['base','gentle','joint','difficulty','scale','mix25']:['base','gentle','joint','rms_z','rms_joint'];
+ active=new Set(keys.slice(0,-1));
+ el('note').textContent=notes[mode];
+ el('legend').innerHTML=keys.map(k=>`<label style="color:${colors[k]}"><input style="accent-color:${colors[k]}" type="checkbox" value="${k}" ${active.has(k)?'checked':''}>${labels[k]}</label>`).join('');
+ draw();
+}
+el('legend').onchange=e=>{const b=e.target;if(!b.checked&&active.size===1){b.checked=true;return}if(b.checked)active.add(b.value);else active.delete(b.value);draw()};
+function draw(){
+ const src=data[el('ds').value][el('mode').value],width=+el('width').value,metric=el('metric').value;
+ const diff=metric==='diff',log=metric==='log',show=keys.filter(k=>active.has(k));
+ const edges=width?Array.from({length:64/width+1},(_,i)=>i*width):[0,4,8,24],n=edges.length;
+ const range=i=>i===n-1?'≥'+edges[i]/8:`[${edges[i]/8}, ${edges[i+1]/8})`;
+ const q={};
+ for(const k of keys)q[k]=edges.map((a,i)=>100*src[k].slice(a,edges[i+1]).reduce((x,y)=>x+y,0));
+ const val=(k,i)=>q[k][i]-(diff?q.base[i]:0),fmt=v=>(diff&&v>0?'+':'')+v.toFixed(3)+(diff?' pp':'%');
+ const values=show.flatMap(k=>edges.map((_,i)=>val(k,i)));
+ const lo=log?Math.floor(Math.log10(Math.max(1e-8,Math.min(...values)))):Math.min(...values,0);
+ const hi=log?Math.ceil(Math.log10(Math.max(...values))):Math.max(...values,0);
+ const step=log?1:[.01,.02,.05,.1,.2,.5,1,2,5,10,20,50].find(v=>v>=(hi-lo)/6);
+ const bot=Math.floor(lo/step)*step,top=Math.max(bot+step,Math.ceil(hi/step)*step);
+ const x=i=>76+875*(i+.5)/n,y=v=>332-290*(v-bot)/(top-bot);
+ let s='<svg viewBox="0 0 970 397" role="img" aria-label="不同方案的分差 PMF" font-size="13" fill="#4b6379">';
+ s+='<text x="12" y="20">'+(diff?'与原始抽样相差的百分点':'每档概率')+'</text>';
+ for(let j=0;j<=Math.round((top-bot)/step);j++){
+   let v=bot+j*step;
+   s+=`<path d="M76 ${y(v)} H951" stroke="${!log&&Math.abs(v)<1e-7?'#92a6b5':'#e1e9ee'}"/><text x="68" y="${y(v)+4}" text-anchor="end">${log?+(10**v).toPrecision(3)+'%':+v.toFixed(3)+(diff?'':'%')}</text>`;
+ }
+ for(const k of show){
+   let path='',dots='';
+   edges.forEach((_,i)=>{
+     let v=val(k,i);if(log&&v<=0)return;
+     const b=y(log?Math.log10(v):v);
+     path+=(path?'L':'M')+x(i)+' '+b;dots+=`<circle cx="${x(i)}" cy="${b}" r="${n>33?2.1:3.6}" fill="${colors[k]}"/>`;
+   });
+   s+=`<path d="${path}" fill="none" stroke="${colors[k]}" stroke-width="2.3" ${['difficulty','scale','rms_joint','mix25'].includes(k)?'stroke-dasharray="5 3"':''}/>${dots}`;
+ }
+ edges.forEach((v,i)=>{
+  if(i===n-1||i%Math.ceil(n/17)===0)s+=`<text x="${x(i)}" y="355" text-anchor="middle">${i===n-1?'≥':''}${v/8}</text>`;
+ });
+ s+='<text x="515" y="387" text-anchor="middle">分差区间下界</text><line id="cursor" x1="0" x2="0" y1="36" y2="332" stroke="#6d8394" stroke-dasharray="3 3"/></svg>';
+ el('view').innerHTML=s;
+ function hover(i){
+   el('cursor').setAttribute('x1',x(i));el('cursor').setAttribute('x2',x(i));
+   el('read').innerHTML='<span>分差 '+range(i)+'</span>'+show.map(k=>`<span style="color:${colors[k]}">${labels[k]} ${fmt(val(k,i))}</span>`).join('');
+ }
+ const svg=el('view').firstElementChild;
+ svg.onpointermove=e=>{const r=svg.getBoundingClientRect();hover(Math.min(n-1,Math.max(0,Math.floor(((e.clientX-r.left)*970/r.width-76)*n/875))))};
+ hover(0);
+ el('table').innerHTML='<table><thead><tr><th>分差</th>'+show.map(k=>`<th style="color:${colors[k]}">${labels[k]}</th>`).join('')+'</tr></thead><tbody>'+edges.map((_,i)=>'<tr><td>'+range(i)+'</td>'+show.map(k=>'<td>'+fmt(val(k,i))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+el('mode').onchange=setup;
+for(const k of ['width','ds','metric'])el(k).onchange=draw;
+setup();
+</script></html>

@@ -1,0 +1,116 @@
+{
+  "chart_table_sha256": "8b6f3d3b78cde5f7f98bd01ed149cd5812b45d54ba15da8714f664a1c3815418",
+  "coverage": {
+    "test": {
+      "accounts": 5506,
+      "charts": 1292,
+      "comparable_accounts": 4266,
+      "comparable_charts": 1289,
+      "comparable_records": 94126,
+      "comparable_segments": 10805,
+      "dan_pairs": 288509,
+      "families": 1079,
+      "pairs": 788061,
+      "records": 99117,
+      "removed_charts": 65,
+      "removed_records": 3665,
+      "rows_sha256": "06f1cf9ad6a51b0562b55350fa2b1dd94b1149cbefbdd4ff784427477e41e9aa",
+      "segments": 15796
+    },
+    "train": {
+      "accounts": 8042,
+      "charts": 10761,
+      "comparable_accounts": 6774,
+      "comparable_charts": 10633,
+      "comparable_records": 249978,
+      "comparable_segments": 17524,
+      "dan_pairs": 1636054,
+      "families": 4258,
+      "pairs": 4920549,
+      "records": 256459,
+      "removed_charts": 232,
+      "removed_records": 8474,
+      "rows_sha256": "b7cca4c774a5256a4497bb5202ff3903d2785103e558aa5209112a5ede314b6a",
+      "segments": 24005
+    },
+    "val": {
+      "accounts": 2137,
+      "charts": 2053,
+      "comparable_accounts": 1563,
+      "comparable_charts": 1971,
+      "comparable_records": 20228,
+      "comparable_segments": 3213,
+      "dan_pairs": 40296,
+      "families": 939,
+      "pairs": 117450,
+      "records": 22084,
+      "removed_charts": 60,
+      "removed_records": 1032,
+      "rows_sha256": "793b95d8363645536e095ea1bbab273c815ce862fb3b17b91fc649f85e6f8d32",
+      "segments": 5069
+    }
+  },
+  "dan": "exactly one loss <= log1p(-0.965), full post-SV35 segment weights",
+  "exclude": "100 * exposed >= 35 * notes",
+  "exposed": "100 Hz onset t with abs(diff(encoded_sv)) > 0.1 at any frame in [t-99,t]",
+  "overlap": {
+    "train_test": {
+      "beatmap_id": 0,
+      "beatmapset_id": 0,
+      "player_id": 0,
+      "player_id_base": 0
+    },
+    "train_val": {
+      "beatmap_id": 0,
+      "beatmapset_id": 0,
+      "player_id": 0,
+      "player_id_base": 0
+    },
+    "val_test": {
+      "beatmap_id": 0,
+      "beatmapset_id": 0,
+      "player_id": 0,
+      "player_id_base": 0
+    }
+  },
+  "parent": "cnn_p4_fixed180_a995_s1",
+  "parent_manifest_sha256": "8fe4ed7949d0a50049ac9a7186b993fadcc8fa3a175643f41072487dc084bdc8",
+  "parent_rows_sha256": "293b1a980501f418a32b51f5cb6f3749c7f84c19009155ebe48aee1dc30771c2",
+  "plans": {
+    "0": {
+      "end": [
+        5326,
+        300016
+      ],
+      "sha256": "967f8f6d03c572130abe16571e9eba9c354716d6146c662cb9eb08ae484e4be1",
+      "warm": [
+        1772,
+        100033
+      ]
+    },
+    "1": {
+      "end": [
+        5314,
+        300023
+      ],
+      "sha256": "0ae62bbe0a43cada6a0a08a3a39f0f14e3d88a3b46f1cfbe4642046ade97a68d",
+      "warm": [
+        1767,
+        100038
+      ]
+    },
+    "2": {
+      "end": [
+        5318,
+        300037
+      ],
+      "sha256": "9f8a91764d9acb02481a5c64f19efa0354b0d954db658447adcffbb16d99986b",
+      "warm": [
+        1774,
+        100001
+      ]
+    }
+  },
+  "protocol": "cnn_p4_fixed180_a995_s1_sv35",
+  "rows_sha256": "1e0aaeb779e46db57f3cc8f4546e2eeb1e4c0680f069f115e6d61c6078575534"
+}

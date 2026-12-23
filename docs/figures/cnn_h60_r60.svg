@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1688" viewBox="0 0 1200 1688" xml:lang="zh-CN" role="img" aria-labelledby="title desc">
+  <title id="title">H60 和 R60 的结构与原谱直连</title>
+  <desc id="desc">卷积主干接收十五个通道，前三个一维卷积和六个残差块产生隐状态 h。H60 使用层归一化后的 h 生成 Q、K、V，R60 先与原谱向量 u 相加并除以根号二。注意力和前馈网络各有一次残差相加，随后六个卷积残差块产生局部分数，按音符数平方阈值聚合。新实验另行改变 OD 注入位置。</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif; fill:#132e47; font-size:27px; }
+      .title { font-size:48px; font-weight:700; }
+      .big { font-size:32px; font-weight:700; }
+      .label { font-size:28px; font-weight:700; }
+      .body { font-size:26px; }
+      .small { font-size:24px; fill:#455d73; }
+      .sub { fill:#455d73; }
+      .math { font-family:"DejaVu Sans", "Noto Sans CJK SC", sans-serif; font-size:35px; }
+      .h { fill:#036a66; }
+      .r { fill:#9c4715; }
+      .white { fill:#ffffff; }
+      .center { text-anchor:middle; }
+      .stroke { stroke:#61788e; stroke-width:3.5; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+      .wire { stroke:#61788e; stroke-width:3.5; fill:none; stroke-linecap:round; stroke-linejoin:round; marker-end:url(#slateTip); }
+      .hidden { stroke:#087f79; stroke-width:4; fill:none; stroke-linecap:round; stroke-linejoin:round; marker-end:url(#tealTip); }
+      .raw { stroke:#c45c23; stroke-width:4; fill:none; stroke-linecap:round; stroke-linejoin:round; marker-end:url(#orangeTip); }
+      .box { fill:#f5f8fb; stroke:#c6d6e3; stroke-width:2; }
+      .add { stroke:#284863; stroke-width:3; fill:#fff; }
+    </style>
+    <marker id="slateTip" markerWidth="15" markerHeight="16" refX="13" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L15 8L0 16Z" fill="#61788e"/></marker>
+    <marker id="tealTip" markerWidth="15" markerHeight="16" refX="13" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L15 8L0 16Z" fill="#087f79"/></marker>
+    <marker id="orangeTip" markerWidth="15" markerHeight="16" refX="13" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L15 8L0 16Z" fill="#c45c23"/></marker>
+  </defs>
+  <rect width="1200" height="1688" fill="#fff"/>
+  <g id="heading">
+    <text x="60" y="72" class="title">H60 与 R60 的信息流</text>
+    <text x="1140" y="69" text-anchor="end" class="label h">单位置感受野 60.01 秒</text>
+    <text x="60" y="120" class="sub">两者都在第 6、7 个卷积残差块之间插入一个 Transformer 块。</text>
+  </g>
+  <g id="cnn-input">
+    <rect x="96" y="164" width="488" height="141" rx="18" class="box"/>
+    <text x="122" y="208" class="label">共有的 CNN 输入</text>
+    <text x="122" y="249" class="body">100 Hz · 15 通道</text>
+    <text x="122" y="284" class="small">12 路音符 + 2 路 SV + 1 路标准化 OD</text>
+    <path d="M340 306V342" class="wire"/>
+    <rect x="96" y="346" width="488" height="184" rx="18" class="box"/>
+    <text x="122" y="390" class="label">3 层一维卷积 → 残差块 1–6</text>
+    <text x="122" y="433" class="body">15 → 64 → 64 → 96 维</text>
+    <text x="122" y="469" class="small">第 3 层步幅为 2，时间分辨率减半</text>
+    <text x="122" y="509" class="label h">隐状态 h · 50 Hz × 96 维</text>
+  </g>
+  <g id="raw-input">
+    <rect x="620" y="164" width="520" height="366" rx="18" fill="#fff8ef" stroke="#e8bc98" stroke-width="2"/>
+    <text x="646" y="208" class="label r">仅 R60 增加原谱直连</text>
+    <text x="646" y="249" class="body">100 Hz · 20 通道，不含 OD</text>
+    <text x="646" y="284" class="small">12 路音符、2 路 SV、4 路相位</text>
+    <text x="646" y="318" class="small">以及 log BPM 和 Kiai</text>
+    <path d="M646 344H1114" stroke="#e5c4a6" stroke-width="2"/>
+    <text x="646" y="390" class="body">按通道标准化，相邻两帧合为 40 维</text>
+    <text x="646" y="433" class="body">乘以 √(96/40)，右侧补 56 个零</text>
+    <text x="646" y="509" class="label r">原谱向量 u · 50 Hz × 96 维</text>
+  </g>
+  <g id="qkv-input">
+    <path d="M340 531V616" class="hidden"/>
+    <path d="M340 570H738Q752 570 752 584V616" class="hidden"/>
+    <path d="M340 570H65Q48 570 48 587V982Q48 999 65 999H572" class="wire"/>
+    <circle cx="340" cy="570" r="6.5" fill="#087f79"/>
+    <path d="M990 531V616" class="raw"/>
+    <text x="362" y="558" class="label h">h</text>
+    <text x="774" y="601" class="label h">h</text>
+    <text x="1011" y="580" class="label r">u</text>
+    <rect x="96" y="620" width="488" height="136" rx="18" fill="#e7f7f4" stroke="#087f79" stroke-width="2.6"/>
+    <rect x="620" y="620" width="520" height="136" rx="18" fill="#fff3e6" stroke="#c45c23" stroke-width="2.6"/>
+    <text x="340" y="669" class="big center h">H60 · 只读隐状态</text>
+    <text x="880" y="669" class="big center r">R60 · 逐元素相加</text>
+    <text x="340" y="726" class="math center h">z = LN(h)</text>
+    <text x="880" y="726" class="math center r">z = (LN(h) + u) / √2</text>
+    <path d="M340 757V805" class="hidden"/>
+    <path d="M880 757V805" class="raw"/>
+    <text x="610" y="790" class="small center">各模型只走对应的一路</text>
+  </g>
+  <g id="transformer">
+    <rect x="154" y="809" width="892" height="139" rx="18" fill="#193e5b"/>
+    <text x="600" y="853" class="big center white">由 z 生成 Q、K、V → 双向滑窗注意力</text>
+    <text x="600" y="893" class="center body white">4 头 × 24 维 · Q 和 K 使用 RoPE · 输出投影至 96 维</text>
+    <text x="600" y="929" class="center small white">每侧 1,371 个位置，即向前、向后各看 27.42 秒</text>
+    <path d="M600 949V971" class="wire"/>
+    <text x="101" y="981" class="label">跳连保留 h</text>
+    <circle cx="600" cy="999" r="24" class="add"/>
+    <path d="M589 999H611M600 988V1010" stroke="#284863" stroke-width="4" stroke-linecap="round"/>
+    <path d="M600 1024V1086" class="wire"/>
+    <path d="M600 1050H1118Q1134 1050 1134 1066V1227Q1134 1243 1118 1243H628" class="wire"/>
+    <circle cx="600" cy="1050" r="5.8" fill="#61788e"/>
+    <text x="565" y="1061" text-anchor="end" class="label">y</text>
+    <rect x="154" y="1090" width="892" height="102" rx="18" class="box"/>
+    <text x="600" y="1132" class="big center">前馈网络 FFN</text>
+    <text x="600" y="1171" class="body center">层归一化 → 96 → 192 维 → GELU → 96 维</text>
+    <path d="M600 1193V1215" class="wire"/>
+    <text x="1080" y="1226" text-anchor="end" class="label">跳连保留 y</text>
+    <circle cx="600" cy="1243" r="24" class="add"/>
+    <path d="M589 1243H611M600 1232V1254" stroke="#284863" stroke-width="4" stroke-linecap="round"/>
+    <path d="M600 1268V1293" class="wire"/>
+  </g>
+  <g id="readout">
+    <rect x="154" y="1297" width="892" height="104" rx="18" class="box"/>
+    <text x="600" y="1340" class="big center">卷积残差块 7–12 → 线性层 96 → 1</text>
+    <text x="600" y="1380" class="body center">每 20 毫秒输出一个局部难度分数</text>
+    <path d="M600 1402V1430" class="wire"/>
+    <rect x="154" y="1434" width="892" height="76" rx="18" fill="#193e5b"/>
+    <text x="600" y="1483" class="label center white">按音符数加权的平方阈值聚合（a = 0.4）→ 整谱难度 D</text>
+  </g>
+  <g id="od-ablation">
+    <path d="M60 1550H1140" stroke="#c6d6e3" stroke-width="2"/>
+    <text x="60" y="1599" class="label">H60 的新消融</text>
+    <text x="301" y="1599" class="body">两组都将 CNN 的 OD 输入通道置零。</text>
+    <text x="60" y="1648" class="body">仅读出组在聚合后加上 α × 标准化 OD，无 OD 组直接使用聚合结果。</text>
+  </g>
+</svg>

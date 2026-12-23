@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>DCR · 同局难度对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:5vh 4vw;max-width:1240px;background:#f7f7f2;color:#19303a;font:15px/1.55 system-ui,sans-serif}
+header,footer,section{margin-bottom:22px}small,footer{color:#536876;font-size:14px}
+h1{margin:6px 0 8px;font-weight:700;font-size:clamp(24px,4vw,38px)}
+label{display:grid;gap:5px;min-width:0;font-size:13px}select,input{background:#fff;color:#19303a;font:inherit;font-size:15px;min-width:0;width:100%;border:1px solid #bbc9cc;border-radius:7px;padding:9px}
+.controls{display:grid;grid-template-columns:1.3fr 3fr 1fr;gap:12px;margin:12px 0}
+.panel{margin-top:24px;background:#fff;border:1px solid #d7dee0;border-radius:12px;padding:18px}
+.legend{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap}strong{font-variant-numeric:tabular-nums}#rho{margin-left:auto;font-size:20px}
+.blue{color:#1762b0}.red{color:#c24711}svg{width:100%;display:block;overflow:visible;margin:14px 0;touch-action:pan-y}
+#readout{background:#f3f6f7;min-height:44px;padding:12px;font-variant-numeric:tabular-nums;border-radius:6px}
+@media(max-width:700px){.controls{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}#rho{margin:0}.panel{padding:12px}}
+</style>
+<header><small>DCR　/　P4 SV35　·　个人回放　·　离线</small>
+<h1>这局打起来，哪里最难？</h1>
+<div id="summary"></div></header>
+<section>
+<div class="controls">
+<label>查找歌名或谱面 ID<input type="search" id="search" placeholder="输入关键词"></label>
+<label class="wide">谱面<select id="chart"></select></label><label>回放<select id="play"></select></label></div>
+<div class="controls">
+<label>局部预测<select id="model"></select></label>
+<label class="wide">实际打击<select id="target"><option value="sd">按下误差的标准差</option><option value="mae">平均绝对偏差</option></select></label>
+<label>谱面范围<select id="part"><option value="all">全部</option><option value="outside">训练外</option><option value="train">训练内</option></select></label>
+</div></section>
+<section class="panel">
+<div class="legend"><strong class="blue">● 预测难度</strong><strong class="red">● 实测误差</strong><small id="count"></small><strong id="rho"></strong></div>
+<svg id="plot" role="img" aria-label="同一条回放内各段的预测与实测百分位对照"></svg>
+<div id="readout">移动到曲线上查看时间和原始数值。</div></section>
+<footer>横轴为谱面时间，纵轴是各自在本局有效窗口中的百分位，越高表示越难或越不稳定。曲线断开处缺少合格窗口。每轨先减去本局的按下偏移中位数。长条只看起点。读数来自按轨、按时间顺序匹配的击键，可能出现误配。<br>
+均值模型先平均三个种子的局部分数。音符密度只使用每秒按下数。回放编号仅表示本地存储顺序。此页包含个人数据，请仅在本地查看。</footer>
+<script>
+"use strict";
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id), sel=id=>el(id).value;
+let listed=[], current, frame;
+const option=(id,text,value)=>el(id).add(new Option(text,value));
+function rank(x){
+ const sorted=x.slice().sort((a,b)=>a-b);
+ return x.map(v=>50*(sorted.indexOf(v)+sorted.lastIndexOf(v))/(x.length-1));
+}
+function draw(){
+ const c=listed[+sel("chart")];
+ current=c?.records[+sel("play")];
+ el("plot").replaceChildren();
+ if(!current){el("rho").textContent=el("count").textContent="";el("readout").textContent="没有匹配的谱面";return;}
+ const r=current,y=rank(r.series[sel("target")]),x=rank(r.series[sel("model")]);
+ const dot=(a,b)=>a.reduce((s,v,i)=>s+(v-50)*(b[i]-50),0);
+ const rho=dot(x,y)/Math.sqrt(dot(x,x)*dot(y,y));
+ el("rho").textContent=Number.isFinite(rho)?"ρ = "+rho.toFixed(3):"秩相关未定义";
+ el("count").textContent=r.t.length+" 段  ·  "+(c.split==="train"?"训练内":"训练外");
+ const w=Math.max(280,el("plot").clientWidth),h=315;
+ el("plot").setAttribute("viewBox","0 0 "+w+" "+h);
+ const a=r.t[0],duration=r.t.at(-1)-a+data.seconds;
+ const X=t=>42+(t-a)/duration*(w-55), Y=v=>h-35-(h-55)*v/100;
+ const svg=(tag,attrs,txt="")=>{
+   const node=document.createElementNS("http://www.w3.org/2000/svg",tag);
+   for (const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+   node.textContent=txt;el("plot").append(node);return node;
+ };
+ for(const v of [0,25,50,75,100]){
+   svg("line",{x1:42,x2:w-13,y1:Y(v),y2:Y(v),stroke:"#e1e6eb"});
+   svg("text",{x:35,y:Y(v)+4,fill:"#536876","text-anchor":"end","font-size":11},v+"%");
+ }
+ const ticks=Math.max(3,Math.floor(w/105));
+ for(let i=0;i<ticks;i++){
+   const t=a+duration*i/ticks;
+   svg("text",{x:X(t),y:h-9,fill:"#536876","font-size":11},t.toFixed(0)+"s");
+ }
+ const xx=r.t.map(t=>X(t+data.seconds/2));
+ for(const [curve,color] of [[x,"#1762b0"],[y,"#c24711"]]){
+   const path=curve.map((v,i)=>(!i||r.t[i]-r.t[i-1]>data.seconds+.01?"M":"L")+xx[i]+","+Y(v)).join(" ");
+   svg("path",{d:path,stroke:color,"stroke-width":2.1,fill:"none"});
+   curve.forEach((v,i)=>svg("circle",{cx:xx[i],cy:Y(v),r:2.8,fill:color}));
+ }
+ const bar=svg("line",{y1:10,y2:h-35,stroke:"#66808b","stroke-dasharray":"4,4"});
+ function show(i){
+   bar.setAttribute("x1",xx[i]);bar.setAttribute("x2",xx[i]);
+   el("readout").textContent=r.t[i].toFixed(2)+"–"+(r.t[i]+data.seconds).toFixed(2)+" s　·　已配对 "+r.matched[i]+"/"+r.n[i]+" 键　·　"+r.series.NPS[i].toFixed(2)+" NPS　·　预测第 "+x[i].toFixed(0)+" 百分位　·　实测 "+r.series[sel("target")][i].toFixed(2)+" ms";
+ }
+ show(0);
+ el("plot").onpointermove=e=>{
+   const p=e.clientX-el("plot").getBoundingClientRect().left;
+   show(xx.reduce((best,v,i)=>Math.abs(p-v)<Math.abs(p-xx[best])?i:best,0));
+ };
+}
+function plays(){
+ el("play").replaceChildren();
+ listed[+sel("chart")]?.records.forEach((_,i)=>option("play","第 "+(i+1)+" 局",i));
+ draw();
+}
+function charts(){
+ listed=data.charts.filter(c=>(sel("part")==="all"||(sel("part")==="train")===(c.split==="train"))&&c.label.toLowerCase().includes(sel("search").toLowerCase()));
+ el("chart").replaceChildren();listed.forEach((c,i)=>option("chart",c.label,i));plays();
+}
+if(data){
+ const models=Object.keys(data.charts[0].records[0].series).slice(2);
+ for (const k of models)option("model",k==="NPS"?"音符密度":k.replace("_mean"," 三种子均值").replace("_"," 种子 "),k);
+ if(models.includes("H60_mean"))el("model").value="H60_mean";
+ el("summary").textContent=data.charts.length+" 张谱　·　"+data.charts.reduce((s,c)=>s+c.records.length,0)+" 局　·　"+data.seconds+" 秒不重叠窗口";
+ el("search").oninput=el("part").onchange=charts;el("chart").onchange=plays;
+ for(const id of ["play","model","target"])el(id).onchange=draw;
+ window.onresize=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)};
+ charts();
+}
+</script>
+</html>

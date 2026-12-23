@@ -1,0 +1,80 @@
+{
+  "coverage": {
+    "test": {
+      "accounts": 5536,
+      "charts": 1357,
+      "comparable_accounts": 4309,
+      "comparable_charts": 1354,
+      "comparable_records": 97745,
+      "comparable_segments": 11043,
+      "families": 1139,
+      "pairs": 838959,
+      "records": 102782,
+      "segments": 16080
+    },
+    "train": {
+      "accounts": 8073,
+      "charts": 10993,
+      "comparable_accounts": 6815,
+      "comparable_charts": 10865,
+      "comparable_records": 258414,
+      "comparable_segments": 17838,
+      "families": 4330,
+      "pairs": 5186509,
+      "records": 264933,
+      "segments": 24357
+    },
+    "val": {
+      "accounts": 2156,
+      "charts": 2113,
+      "comparable_accounts": 1587,
+      "comparable_charts": 2032,
+      "comparable_records": 21222,
+      "comparable_segments": 3319,
+      "families": 962,
+      "pairs": 125782,
+      "records": 23116,
+      "segments": 5213
+    }
+  },
+  "dev_records": 446045,
+  "exact_test_rows": true,
+  "excluded_cross_blocks": {
+    "train_account_val_set": 69207,
+    "val_account_train_set": 88789
+  },
+  "excluded_outside_manifest": 120,
+  "family_seed": 4,
+  "overlap": {
+    "train_test": {
+      "beatmap_id": 0,
+      "beatmapset_id": 0,
+      "player_id": 0,
+      "player_id_base": 0
+    },
+    "train_val": {
+      "beatmap_id": 0,
+      "beatmapset_id": 0,
+      "player_id": 0,
+      "player_id_base": 0
+    },
+    "val_test": {
+      "beatmap_id": 0,
+      "beatmapset_id": 0,
+      "player_id": 0,
+      "player_id_base": 0
+    }
+  },
+  "player_seed": 3,
+  "protocol": "cnn_p4_fixed180_a995_s1",
+  "rows_sha256": "293b1a980501f418a32b51f5cb6f3749c7f84c19009155ebe48aee1dc30771c2",
+  "sources": {
+    "data/processed/beatmap_meta_full.csv": "08cb478425462427afe4fabbebd7776f4f98d610038f341756e5e5e66f855451",
+    "data/processed/step1_h4c_fixed180_a995_split.parquet": "8b5f7816b930b4ca976c8552f62ae463544a84a9de4c2543a17517d50d18a710",
+    "manifests/report_charts.csv.gz": "23ea2350b6e11635dc5ce1de96b609ea340d069060b683b1ca2bd66382439abd"
+  },
+  "split_seed": 1,
+  "strata": 5,
+  "train_account_fraction": 0.75,
+  "train_family_fraction": 0.8
+}

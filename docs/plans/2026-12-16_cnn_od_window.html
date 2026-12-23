@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>判定窗口与击键误差 · DCR</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4ee;color:#14302e;font:16px/1.65 system-ui,sans-serif}
+main{max-width:880px;padding:28px 22px 36px;margin:auto}
+h1{margin:6px 0;font-size:clamp(24px,4.8vw,36px);line-height:1.3;letter-spacing:-.03em}
+p{margin:10px 0}
+small,footer{color:#475e59;font-size:14px}
+.card{background:#fff;border:1px solid #dbded8;border-radius:18px;padding:clamp(14px,3vw,24px);margin:22px 0;box-shadow:0 4px 12px #13241d05}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+label{font-weight:600;display:block}output{float:right;font-variant-numeric:tabular-nums}
+input{width:100%;margin:14px 0 4px;accent-color:#006c60;cursor:pointer}
+svg{width:100%;display:block;margin:6px 0}
+.numbers{display:flex;flex-wrap:wrap;gap:8px 35px;border-top:1px solid #d9e1dc;padding-top:12px}
+.numbers b{display:block;font-size:clamp(21px,4vw,31px);font-variant-numeric:tabular-nums}
+#outside{color:#b9431b}
+a{color:#006159}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+td,th{padding:9px 3px;border-bottom:1px solid #dee5df;text-align:right}td:first-child,th:first-child{text-align:left}
+tr.active{background:#e2f2e9}h2{font-size:19px;margin:0 0 8px}
+@media(max-width:520px){main{padding:16px 12px}.grid{grid-template-columns:1fr;gap:9px}table{font-size:13px}.numbers{gap:6px 15px}}
+</style>
+<main>
+<small>DCR &nbsp;/&nbsp; osu!mania　·　分布示例</small>
+<h1>窗口每次缩短 3 ms，影响有多大？</h1>
+<p>假设击键早晚误差服从均值为零的正态分布。改变 OD 和误差标准差，观察有多少击键落到 Great 判定窗口以外。</p>
+<section class="card">
+<div class="grid">
+<label>OD <output id="odText" for="od"></output><input type="range" min="0" max="10" step="0.1" value="8" id="od"></label>
+<label>误差标准差 σ <output id="sdText" for="sd"></output><input type="range" min="8" max="45" step="1" value="20" id="sd"></label>
+</div>
+<svg viewBox="0 0 700 270" id="plot" role="img" aria-label="击键误差分布，绿色在 Great 窗口内，橙色在窗口外"></svg>
+<div class="numbers" aria-live="polite">
+<div><small>单侧窗口</small><b id="windowSize"></b></div>
+<div><small>窗口外比例</small><b id="outside"></b></div>
+<div><small>与降低 1 OD 相比</small><b id="delta"></b></div>
+</div>
+</section>
+<section class="card">
+<h2>同一击键分布下，每提高 1 OD 的变化</h2>
+<table><thead><tr><th>OD</th><th>单侧窗口</th><th>窗口外比例</th><th>增加百分点</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+<footer>
+<p>采用 <a href="https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Mania/Scoring/ManiaHitWindows.cs#L117-L147">osu!mania 原生谱 Classic 判定实现</a>中的一个示例，常速、无额外窗口倍率、未启用 ScoreV2。单侧 Great 窗口为 floor(34 + 3 × (10 − OD)) + 0.5 毫秒，实际取整会形成小台阶。图形横轴限于 ±120 ms，统计包含图外的尾部。</p>
+<p>击键误差为假设分布，并未使用玩家击键记录。落到窗口外仍可能获其他判定。图中的概率不能直接换算成 ACC 损失、整谱难度、主观感受或段位通过率。</p>
+</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+function halfWindow(o){return Math.floor(34+3*(10-o)+1e-10)+0.5}
+function percent(od,sigma){
+  const x=halfWindow(od)/(Math.SQRT2*sigma)
+  const t=1/(1+0.3275911*x)
+  const erfc=(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-x*x)
+  return 100*erfc
+}
+function draw(){
+  const o=Number(el('od').value), s=Number(el('sd').value), w=halfWindow(o)
+  const p=percent(o,s)
+  el('odText').textContent=o.toFixed(1)
+  el('sdText').textContent=s+' ms'
+  el('windowSize').textContent='±'+w+' ms'
+  el('outside').textContent=p.toFixed(2)+'%'
+  el('delta').textContent=o>=1?'+'+(p-percent(o-1,s)).toFixed(2)+' 个百分点':'—'
+  const X=x=>350+2.6*x
+  const Y=x=>214-165*Math.exp(-0.5*(x/s)**2)
+  function area(a,b,c){
+    const coord=Array.from({length:181},(_,i)=>a+(b-a)*i/180).map(x=>X(x)+','+Y(x)).join(' ')
+    return '<polygon points="'+X(a)+',214 '+coord+' '+X(b)+',214" fill="'+c+'"/>'
+  }
+  let svg=area(-120,-w,'#ec966d')+area(-w,w,'#98d5c6')+area(w,120,'#ec966d')
+  svg+='<g stroke="#406a65"><path d="M38 214 H662"/><path stroke-dasharray="5 4" d="M'+X(-w)+' 38V214 M'+X(w)+' 38V214"/></g>'
+  svg+='<g text-anchor="middle" fill="#14302e" font-size="18"><text x="350" y="26">Great 或更好</text>'
+  for(const x of [-120,-80,-40,0,40,80,120]) svg+='<text x="'+X(x)+'" y="239">'+x+'</text>'
+  svg+='<text x="350" y="265">击键误差（ms）</text></g>'
+  el('plot').innerHTML=svg
+  el('rows').innerHTML=[5,6,7,8,9,10].map(i=>'<tr class="'+(i===o?'active':'')+'"><td>'+i+'</td><td>'+halfWindow(i)+' ms</td><td>'+percent(i,s).toFixed(2)+'%</td><td>+'+(percent(i,s)-percent(i-1,s)).toFixed(2)+'</td></tr>').join('')
+}
+for(const k of ['od','sd']) el(k).addEventListener('input',draw)
+draw()
+</script>
+</html>

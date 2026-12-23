@@ -1,0 +1,58 @@
+{
+  "protocol": "cnn_p4_fixed180_a995_s1_sv35",
+  "manifest": "6700f3abc1198982fbd6248a2377d7bbf82d9a076a03acd6fd1d42958c63670f",
+  "rule": "C",
+  "threshold": 120,
+  "hard_ge6": false,
+  "base": 5,
+  "ha50": [
+    "1a17b97c9dedd3072b79e7ddad498f3bdc6e2acbbd5f1e59278779f4d595af0c",
+    "903afde574e09d079f8af16b3895412a3517fd6e5703f3c646afddf26c561052",
+    "9de31dd58097c2f7f3d026884a1d204897a0dcf492fbb99c99977d10481584b3"
+  ],
+  "train": "372c3ea0de1cae1f5e57431d875f1824fbfa6d9cbc6dd28d41ad9649f8c3c896",
+  "removed": 707,
+  "inventory": {
+    "periods": 16817,
+    "records": 235392,
+    "pairs": 4272793,
+    "mass": 228911.0,
+    "dan": 1416511,
+    "dan_mass": 74199.69493898269
+  },
+  "seeds": {
+    "0": {
+      "digest": "b17a12b8779afc3bb72ae7091c2345abf3f1f3e7659eb4230e2542d141e85c13",
+      "steps": [
+        1772,
+        5326
+      ],
+      "views": [
+        99543,
+        298570
+      ]
+    },
+    "1": {
+      "digest": "4eb828e169f1d4e3fb4ad11967a5fd3d1d12ef4193ca79167a811b12b8284a91",
+      "steps": [
+        1767,
+        5314
+      ],
+      "views": [
+        99435,
+        298407
+      ]
+    },
+    "2": {
+      "digest": "b2234e56303bd2c6cf8cb06a587a5d02f87076602d4658a539881e6c7e1e7dbe",
+      "steps": [
+        1774,
+        5318
+      ],
+      "views": [
+        99422,
+        298432
+      ]
+    }
+  }
+}
